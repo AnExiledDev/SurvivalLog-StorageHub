@@ -12,6 +12,43 @@ public class BagKeepTests
     private static KeepList Keep(int configId, int amount) => KeepList.Empty.With(configId, amount);
 
     [Fact]
+    public void A_locked_stack_is_never_put_away()
+    {
+        var locked = Stack(1, Apple, 5, Bag);
+        var loose = Stack(2, Rope, 3, Bag);
+
+        var split = BagKeep.Split(new[] { locked, loose }, KeepList.Empty, NoClocks, stack => stack.ItemId == 1);
+
+        Assert.Equal(new[] { loose }, split.PutAway);
+        Assert.Empty(split.Kept);
+    }
+
+    [Fact]
+    public void A_locked_stack_counts_toward_the_keep_amount()
+    {
+        var locked = Stack(1, Apple, 4, Bag);
+        var small = Stack(2, Apple, 2, Bag);
+        var big = Stack(3, Apple, 10, Bag);
+
+        var split = BagKeep.Split(new[] { locked, small, big }, Keep(Apple, 6), NoClocks, stack => stack.ItemId == 1);
+
+        Assert.Equal(new[] { small }, split.Kept);
+        Assert.Equal(new[] { big }, split.PutAway);
+    }
+
+    [Fact]
+    public void Locked_stacks_that_cover_the_keep_amount_let_every_other_stack_go()
+    {
+        var locked = Stack(1, Apple, 8, Bag);
+        var loose = Stack(2, Apple, 5, Bag);
+
+        var split = BagKeep.Split(new[] { locked, loose }, Keep(Apple, 6), NoClocks, stack => stack.ItemId == 1);
+
+        Assert.Equal(new[] { loose }, split.PutAway);
+        Assert.Empty(split.Kept);
+    }
+
+    [Fact]
     public void An_item_kept_at_zero_is_put_away_like_any_other()
     {
         var apples = Stack(1, Apple, 5, Bag);

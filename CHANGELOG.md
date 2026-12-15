@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.12
+
+- Put away and Put bag away now leave the items you locked in your bag alone. A locked stack counts toward your keep list.
+- Organizing your bag no longer tops up a locked stack or takes from one.
+- Made for Survival Log 1.1.22650.
+
 ## 0.17.11
 
 - The check for station screens no longer runs on the main menu.

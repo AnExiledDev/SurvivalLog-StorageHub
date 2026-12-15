@@ -80,6 +80,9 @@ internal sealed class GameStorages
     /// </summary>
     public IReadOnlyDictionary<long, float> DaysLeft => _daysLeft;
 
+    /// <summary>Whether the player locked this item in the bag (the game's L key). The game skips locked items in its bulk moves.</summary>
+    public bool IsLocked(long itemId) => GameSingleton.Existing<BattleLogicWorld>()?._ItemManager?.GetItemData(itemId)?.Locked == true;
+
     /// <summary>
     /// The home's storages and stacks. Without clocks the spoil clocks and days left are not read: a station's list
     /// shows neither, and they cost the game's shelf life read per stack.

@@ -674,7 +674,7 @@ internal sealed class HubSession
 
         if (bag == null) return Texts.NoBag.Pick(IsChinese);
 
-        var split = BagKeep.Split(_inventory.Stacks.Where(stack => stack.OwnerId == bag.OwnerId && wanted(stack)), _isKeepOn ? _keep.List : KeepList.Empty, _game.DaysLeft);
+        var split = BagKeep.Split(_inventory.Stacks.Where(stack => stack.OwnerId == bag.OwnerId && wanted(stack)), _isKeepOn ? _keep.List : KeepList.Empty, _game.DaysLeft, stack => _game.IsLocked(stack.ItemId));
         var kept = BagKeep.Describe(split, _inventory);
 
         if (_isVerbose) LogKept(split.Kept);

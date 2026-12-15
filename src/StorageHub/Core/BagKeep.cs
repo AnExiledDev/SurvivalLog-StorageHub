@@ -20,14 +20,22 @@ public static class BagKeep
     /// For each kept item, while units are still owed: if one stack covers what is owed, keep the smallest such stack and
     /// stop; otherwise keep the fullest stack and go on. Between stacks of the same size the freshest is kept (most days
     /// left; a stack that never spoils counts as freshest), then the lowest item id, so the result never depends on the
-    /// order the game listed them in.
+    /// order the game listed them in. A stack the player locked never moves (the game skips locked items in its bulk moves
+    /// too), and its units count toward what is owed. It is left out of both lists.
     /// </summary>
-    public static KeepSplit Split(IEnumerable<ItemStack> bagStacks, KeepList keep, IReadOnlyDictionary<long, float> daysLeft)
+    public static KeepSplit Split(IEnumerable<ItemStack> bagStacks, KeepList keep, IReadOnlyDictionary<long, float> daysLeft, Func<ItemStack, bool>? isLocked = null)
     {
-        var stacks = bagStacks.ToList();
+        var all = bagStacks.ToList();
+        var locked = isLocked == null ? new HashSet<ItemStack>() : all.Where(isLocked).ToHashSet();
+        var stacks = all.Where(stack => !locked.Contains(stack)).ToList();
         var kept = new HashSet<ItemStack>();
 
-        foreach (var kind in stacks.GroupBy(stack => stack.ConfigId)) kept.UnionWith(KeepOf(kind, keep.AmountOf(kind.Key), daysLeft));
+        foreach (var kind in stacks.GroupBy(stack => stack.ConfigId))
+        {
+            var lockedUnits = locked.Where(stack => stack.ConfigId == kind.Key).Sum(stack => stack.Count);
+
+            kept.UnionWith(KeepOf(kind, keep.AmountOf(kind.Key) - lockedUnits, daysLeft));
+        }
 
         return new KeepSplit(stacks.Where(stack => !kept.Contains(stack)).ToList(), stacks.Where(kept.Contains).ToList());
     }

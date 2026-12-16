@@ -1660,7 +1660,7 @@
     segAll(SEG_TAB, '.active') + '{color:#1a1408;background-color:#FFC83A;background-image:none;border-color:rgba(255,255,255,.1);box-shadow:none;text-shadow:none;font-weight:700}',
     segAll(SEG_TAB, '.locked') + '{color:rgba(255,255,255,.28);background-color:transparent}',
     '.slmh-seg .slmh-tab{padding-left:28px;color:#FFC83A;background-image:url("' + homeIcon('#FFC83A') + '");background-repeat:no-repeat;background-position:10px 50%;background-size:13px}',
-    '.slmh-seg .slmh-tab.active{color:#1a1408;background-image:url("' + homeIcon('#1a1408') + '")}',
+    '.slmh-seg .slmh-tab.active{color:#1a1408;background-image:url("' + homeIcon('#1a1408') + '");background-repeat:no-repeat;background-position:10px 50%;background-size:13px}',
     '.slmh-seg .tab-scroll-btn{width:22px;margin:0;border:0;border-right:1px solid rgba(255,255,255,.1);border-radius:0;background:#111113;color:rgba(255,255,255,.75);font-size:15px}',
     '.slmh-seg .tab-scroll-btn:hover:not(:disabled){color:#fff;background:#1c1c1f;border-color:rgba(255,255,255,.1)}'
   ].join('');

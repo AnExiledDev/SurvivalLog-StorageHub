@@ -168,8 +168,6 @@
     homeCloseTip: 'Close this storage',
     homeShutTip: 'Close the home storage list',
     scopeUsableTip: 'Show only what this station can use',
-    tabsBackTip: 'Scroll the tabs back',
-    tabsOnTip: 'Scroll to more tabs',
     scopeAllTip: 'Show everything in your storages',
     homeItemTip: '{0} in {1}'
   };
@@ -1624,46 +1622,27 @@
     { kind: 'trade', page: /TradeUI\.html/, host: '#app .cols', scope: 'scopeTrade', tabs: '.cols > .col > .bag-tabs', pin: '.bag-tab-pinned', tab: 'bag-tab', tag: 'button', panel: '.col', model: 'trade', quick: true },
     { kind: 'workbench', page: /ToolTable\.html/, host: '.backpack-panel', scope: 'scopeWorkbench', tabs: '.backpack-panel > .left-tabs', pin: '.left-tab-pinned', tab: 'left-tab', tag: 'button', panel: '.backpack-panel', model: 'tooltable', quick: true },
     // The basket screen is the bag screen with the basket beside the bag, so it is matched before the inventory. Its bag
-    // side's tabs ('atab') are Vue's, switched by index; the plugin names the storage behind each, and Home goes after
-    // the bag's tab with the storage tabs scrolling past it.
-    { kind: 'basket', page: /BackpackUI\.html/, host: '.bag-panel.is-basket-panel', scope: 'scopeBasket', tabs: '.bag-slot.is-anchored .bag-tabs', pin: null, tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', quick: true, homeAfterFirst: true, scrollTabs: true },
+    // side's tabs ('atab') are Vue's, switched by index; the plugin names the storage behind each. The bar sits at the
+    // top of the bag's box: the bag's tab and any carton or trunk stay put at the left, and Home goes right after the
+    // bag's tab, while the storage tabs scroll in the page's row with its arrows (wholeTabs).
+    { kind: 'basket', page: /BackpackUI\.html/, host: '.bag-panel.is-basket-panel', scope: 'scopeBasket', tabs: '.bag-slot.is-anchored .a-tabs', pin: '.a-tab-pinned', tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', quick: true, homeAfterFirst: true, wholeTabs: true },
     // Any other storage open beside the bag works the same way at home. Out exploring the plugin answers that it is
     // away, and the screen keeps the inventory's window instead of a Home tab.
-    { kind: 'storage', page: /BackpackUI\.html/, host: '.bag-panel.is-storage', scope: 'scopeStorage', tabs: '.bag-slot.is-anchored .bag-tabs', pin: null, tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', quick: true, homeAfterFirst: true, scrollTabs: true },
+    { kind: 'storage', page: /BackpackUI\.html/, host: '.bag-panel.is-storage', scope: 'scopeStorage', tabs: '.bag-slot.is-anchored .a-tabs', pin: '.a-tab-pinned', tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', quick: true, homeAfterFirst: true, wholeTabs: true },
     { kind: 'inventory', page: /BackpackUI\.html/, host: '.bag-panel .panel' }
   ];
-  // A wheel notch moves the storage tabs one tab; an arrow pages to the first tab not wholly shown.
+  // The bag screen's arrows scroll its storage tabs a set distance and its wheel does nothing. There a wheel notch moves
+  // the tabs one tab, and an arrow pages to the first tab not wholly shown.
   var WHEEL_NOTCH = 50;
   // How long a smooth scroll to a tab runs; until then the next step counts from where it is going.
   var TAB_SCROLL_MS = 600;
-  // The bag panel beside the basket or a storage is sized by its widest child, so a long row of storage tabs widened it past the screen
-  // and pushed the grid to the middle of it. The header gets no say in the width, the same way the game keeps a long
-  // tag name from widening a panel, and the tabs scroll inside it. Added as soon as the screen is found, so it holds
-  // even before the plugin answers.
-  var TAB_CAP_CSS = [
-    '.bag-slot.is-anchored .header{width:0;min-width:100%;box-sizing:border-box}',
-    '.bag-slot.is-anchored .bag-tabs{min-width:0;overflow-x:auto;scrollbar-width:none}',
-    '.bag-slot.is-anchored .bag-tabs::-webkit-scrollbar{display:none}',
-    '.bag-slot.is-anchored .bag-tabs>.bag-tab{flex:1 0 auto;white-space:nowrap}',
-    // One segmented bar: small tabs split by hairlines, the chosen one filled gold, so more storages fit. Only on a bar
-    // the Home tab is in, so looting out exploring keeps the game's tabs.
-    '.bag-slot.is-anchored .bag-tabs.slmh-scroll{gap:0;background:rgba(10,10,12,.72);border:1px solid rgba(255,255,255,.14);border-radius:6px}',
-    '.bag-slot.is-anchored .bag-tabs.slmh-scroll>.bag-tab{flex:0 0 auto;padding:4px 11px 5px;font-size:13px;letter-spacing:.3px;background:none;border:0;border-right:1px solid rgba(255,255,255,.1);border-radius:0;color:rgba(255,255,255,.55)}',
-    '.bag-slot.is-anchored .bag-tabs.slmh-scroll>.bag-tab:hover{color:#fff;background-color:rgba(255,255,255,.06)}',
-    '.bag-slot.is-anchored .bag-tabs.slmh-scroll>.bag-tab.active{color:#1a1408;background-color:#FFC83A;text-shadow:none;font-weight:700}',
-    // The pinned tabs cover the storage tabs scrolling behind them with their own solid fill. The ::before cover would
-    // paint over the Home icon and the gold of a chosen pinned tab, since a sticky tab is its own stacking context.
-    '.bag-slot.is-anchored .bag-tabs.slmh-scroll>.slmh-pin::before{display:none}',
-    '.bag-slot.is-anchored .bag-tabs.slmh-scroll>.slmh-pin{background-color:#111113}',
-    '.bag-slot.is-anchored .bag-tabs.slmh-scroll>.slmh-pin:not(.active):hover{background-color:#1c1c1f}',
-    '.bag-slot.is-anchored .bag-tabs.slmh-scroll>.slmh-tab{padding-left:28px;color:#FFC83A;background-image:url("' + homeIcon('#FFC83A') + '");background-repeat:no-repeat;background-position:10px 50%;background-size:13px}',
-    '.bag-slot.is-anchored .bag-tabs.slmh-scroll>.slmh-tab.active{color:#1a1408;background-image:url("' + homeIcon('#1a1408') + '")}',
-    '.bag-slot.is-anchored .bag-tabs.slmh-scroll>.slmh-arrow{width:22px;border:0;border-radius:0;background:#111113;font-size:15px}'
-  ].join('');
+  // The bag screen measures its tab row only when its tabs change, with the same slack.
+  var ROW_SLACK = 2;
 
-  // The same segmented bar at every other station with a Home tab (workbench, stove, shredder, trade and the rest): their
-  // bars share one shape, a pinned group, the scroll buttons and a scrolling group, under these class names.
-  var SEG_PIN = ['.left-tab-pinned', '.bag-tab-pinned', '.bag-tab-pinned-slot'];
+  // One segmented bar at every station with a Home tab (the bag screen, workbench, stove, shredder, trade and the rest):
+  // small tabs split by hairlines, the chosen one filled gold, so more storages fit. Their bars share one shape, a
+  // pinned group, the scroll buttons and a scrolling group, under these class names.
+  var SEG_PIN = ['.a-tab-pinned', '.left-tab-pinned', '.bag-tab-pinned', '.bag-tab-pinned-slot'];
   var SEG_ROW = ['.left-tabs-scroll', '.bag-tabs-scroll'];
   var SEG_TAB = ['.left-tab', '.bag-tab'];
 
@@ -1716,18 +1695,10 @@
     // With only the bag the game hides its tab bar, so the bag gets a tab of its own beside ours.
     '.slmh-forced .bag-tabs{display:flex!important}',
     '.slmh-forced #bagPanelTitle{display:none!important}',
-    // The box the list fills keeps its background and frame; only what is in it is hidden.
+    // The box the list fills keeps its background and frame; only what is in it is hidden. The bag screen draws its tab
+    // bar at the top of that box, so the bar stays.
     '.slmh-on>.slmh-box{visibility:visible!important}',
-    '.slmh-on>.slmh-box>*{visibility:hidden}',
-    // Many storage tabs scroll sideways behind the bag's tab, Home and the arrows, as the stove's tabs do.
-    '.slmh-scroll{min-width:0;overflow-x:hidden;scroll-behavior:smooth}',
-    '.slmh-scroll>.bag-tab{flex:1 0 auto;white-space:nowrap}',
-    '.slmh-scroll>.slmh-pin{position:sticky;z-index:2}',
-    '.slmh-scroll>.slmh-pin::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:8px;background:#141416}',
-    '.slmh-arrow{position:sticky;z-index:3;flex:none;width:26px;display:none;align-items:center;justify-content:center;background:#141416;border:1px solid rgba(255,255,255,.14);border-radius:6px;color:rgba(255,255,255,.75);font-size:18px;font-weight:bold;cursor:pointer;user-select:none}',
-    '.slmh-arrow.on{display:flex}',
-    '.slmh-arrow.off{opacity:.3;cursor:default}',
-    '.slmh-arrow.r{right:0}',
+    '.slmh-on>.slmh-box>:not(.bag-tabs){visibility:hidden}',
     '.slmh-tag.wish{color:#FFC83A}',
     '.slmh-tag.wish::before{background:#FFC83A;box-shadow:0 0 6px rgba(255,200,58,.6)}',
     '.slmh-pane{position:absolute;z-index:5;display:flex;flex-direction:column;min-height:0;font-family:"Microsoft YaHei","PingFang SC",sans-serif}',
@@ -1780,7 +1751,7 @@
 
   // isShown: the station's home tab is chosen, or the inventory's window is open.
   // switchingUntil: a Home click is switching the game's tab until then, so that switch does not close the list.
-  var home = { data: null, isOff: false, isAway: false, station: null, frame: null, doc: null, ui: null, tab: null, back: null, arrows: null, panel: null, tabsEl: null, barHeight: -1, observer: null, askedAt: 0, shownJson: '', shownTabs: '', query: '', isAllScope: false, folds: {}, openId: null, isShown: false, underTab: -1, switchingUntil: 0, reopen: null };
+  var home = { data: null, isOff: false, isAway: false, station: null, frame: null, doc: null, ui: null, tab: null, back: null, panel: null, tabsEl: null, barHeight: -1, observer: null, askedAt: 0, shownJson: '', shownTabs: '', query: '', isAllScope: false, folds: {}, openId: null, isShown: false, underTab: -1, switchingUntil: 0, reopen: null };
 
   function station(data) {
     if (data === null) {
@@ -1833,7 +1804,6 @@
       home.askedAt = 0;
     }
 
-    if (home.station.scrollTabs && !home.isAway) etk.addStyle(home.doc, 'slmh-tabcap', TAB_CAP_CSS);
     if (isInventory()) keepPop();
     else keepHomeTab();
 
@@ -2070,10 +2040,10 @@
     panel.classList.toggle('slmh-on', home.isShown);
     panel.classList.toggle('slmh-forced', !hasGameTab);
 
-    if (!home.station.scrollTabs) {
-      etk.addStyle(doc, 'slmh-segstyle', SEG_CSS);
-      setClass(segBar(tabs), 'slmh-seg', true);
-    }
+    etk.addStyle(doc, 'slmh-segstyle', SEG_CSS);
+    setClass(segBar(tabs), 'slmh-seg', true);
+
+    if (home.station.wholeTabs) pageByWholeTabs(tabs);
 
     var box = boxOf(panel);
 
@@ -2085,10 +2055,7 @@
     if (isSwitchedByKey()) leaveForSwitchedTab();
 
     markActiveTab();
-
-    if (home.station.scrollTabs) keepTabScroll(doc, tabs);
-    else recheckPageArrows(tabs);
-
+    recheckPageArrows(tabs);
     refitPage(tabs);
   }
 
@@ -2160,7 +2127,21 @@
     // A page that has already closed has no window left, and nothing to fix.
     var win = row && row.ownerDocument.defaultView;
 
-    if (win) row.dispatchEvent(new win.Event('scroll'));
+    if (!win) return;
+
+    row.dispatchEvent(new win.Event('scroll'));
+    recheckBagScreenArrows(row);
+  }
+
+  // The bag screen ignores the scroll event. It measures its row only when its tabs change, and shows its arrows from
+  // that, so the row is measured here the same way.
+  function recheckBagScreenArrows(row) {
+    var setup = vueSetupIn(row.ownerDocument);
+    var isScrollable = row.scrollWidth > row.clientWidth + ROW_SLACK;
+
+    if (!setup || typeof setup.aTabScrollable !== 'boolean' || setup.aTabScrollable === isScrollable) return;
+
+    setup.aTabScrollable = isScrollable;
   }
 
   // The Home tab and the flat look can make the tab bar taller after the page has zoomed itself to fit the window. The
@@ -2196,118 +2177,88 @@
     if (first.nextElementSibling !== home.tab) pinned.insertBefore(home.tab, first.nextElementSibling);
   }
 
-  // The bag's tab and Home stay put at the left, the storage tabs scroll behind them, and an arrow at each end shows
-  // while there are more tabs than fit. The arrows sit in the bar itself, so they stick to its ends as it scrolls.
-  function keepTabScroll(doc, tabs) {
-    var first = tabs.querySelector(gameTabSelector());
+  // The bag screen's storage tabs scroll in its row with its arrows. Here an arrow pages by whole tabs and the
+  // wheel moves one tab, which the bag screen does not do. The bar outlives Home when Home is taken off and put back,
+  // and the row inside it is drawn again whenever the storage tabs come and go, so the bar is hooked once and the row
+  // is looked up on each use.
+  function pageByWholeTabs(tabs) {
+    if (tabs.slmhPaging) return;
 
-    if (!first) return;
-    if (!home.arrows) home.arrows = makeArrows(doc, tabs);
+    tabs.slmhPaging = true;
+    // Capture runs before the arrow's own click, which is then stopped so the row does not move twice.
+    tabs.addEventListener('click', function (e) {
+      var arrow = e.target.closest('.tab-scroll-btn');
+      var row = arrow && pagedRow(tabs);
 
-    addHomeStyle(doc);
+      if (!row) return;
 
-    var gap = parseFloat(doc.defaultView.getComputedStyle(tabs).columnGap) || 0;
+      e.stopPropagation();
+      pageTabs(row, arrow.nextElementSibling === row ? -1 : 1);
+    }, true);
+    tabs.addEventListener('wheel', function (e) {
+      var row = pagedRow(tabs);
 
-    setClass(tabs, 'slmh-scroll', true);
-    setClass(first, 'slmh-pin', true);
-    setClass(home.tab, 'slmh-pin', true);
-    setStyle(first, 'left', '0px');
-    setStyle(home.tab, 'left', first.offsetWidth + gap + 'px');
-    setStyle(home.arrows.back, 'left', first.offsetWidth + home.tab.offsetWidth + 2 * gap + 'px');
+      if (!row || row.scrollWidth <= row.clientWidth + ROW_SLACK) return;
 
-    if (home.tab.nextElementSibling !== home.arrows.back) tabs.insertBefore(home.arrows.back, home.tab.nextElementSibling);
-    if (tabs.lastElementChild !== home.arrows.on) tabs.appendChild(home.arrows.on);
-
-    showArrows(tabs);
-    padLastStop(tabs);
-    showArrows(tabs);
-    revealChosenTab(tabs);
+      e.preventDefault();
+      // A notch is one tab; a touchpad's small deltas add up to one.
+      row.slmhWheel = (row.slmhWheel || 0) + (e.deltaY || e.deltaX);
+      if (Math.abs(row.slmhWheel) < WHEEL_NOTCH) return;
+      stepTabs(row, row.slmhWheel > 0 ? 1 : -1);
+      row.slmhWheel = 0;
+    }, { passive: false });
   }
 
-  // The storage tabs scroll by whole tabs. Each stop lines one tab's left edge up with the back arrow, so no tab is
-  // cut at the start; only the end of the row is cut. Offsets between siblings ignore the page's own scaling.
-  function scrollingTabs(tabs) {
-    return Array.prototype.filter.call(tabs.children, function (tab) {
-      return tab.matches(gameTabSelector()) && !tab.classList.contains('slmh-pin');
-    });
+  // The scrolling row of the bar Home is in now; none once Home has left it.
+  function pagedRow(tabs) {
+    return home.tabsEl === tabs ? tabs.querySelector('.bag-tabs-scroll') : null;
+  }
+
+  // Each stop lines one tab's left edge up with the row's start, so no tab is cut at the start; only the end of the row
+  // is cut. Offsets between siblings ignore the page's scaling.
+  function rowTabs(row) {
+    return Array.prototype.filter.call(row.children, function (tab) { return tab.matches(gameTabSelector()); });
   }
 
   function tabStops(list) {
     return list.map(function (tab) { return tab.offsetLeft - list[0].offsetLeft; });
   }
 
-  function arrowWidth(arrow, gap) {
-    return arrow.classList.contains('on') ? arrow.offsetWidth + gap : 0;
+  // Where the row is, or where it is still sliding to after a step.
+  function tabScrollAt(row) {
+    return Date.now() < (row.slmhUntil || 0) ? row.slmhTarget : row.scrollLeft;
   }
 
-  function gapOf(tabs) {
-    return parseFloat(tabs.ownerDocument.defaultView.getComputedStyle(tabs).columnGap) || 0;
+  // The farthest the row scrolls shows the last tab whole, so it counts as a stop too.
+  function scrollTabsTo(row, x) {
+    var end = Math.max(0, row.scrollWidth - row.clientWidth);
+
+    row.slmhTarget = Math.max(0, Math.min(end, x));
+    row.slmhUntil = Date.now() + TAB_SCROLL_MS;
+    row.scrollLeft = row.slmhTarget;
   }
 
-  // The width that shows storage tabs: the bar less the pinned tabs and both arrows.
-  function tabView(tabs) {
-    var gap = gapOf(tabs);
-    var first = tabs.querySelector(gameTabSelector());
-
-    return tabs.clientWidth - first.offsetWidth - home.tab.offsetWidth - 2 * gap -
-      arrowWidth(home.arrows.back, gap) - arrowWidth(home.arrows.on, gap);
-  }
-
-  // Room after the last tab so the farthest scroll is a stop as well, and the last tab can show whole.
-  function padLastStop(tabs) {
-    var list = scrollingTabs(tabs);
-    var now = parseFloat(home.arrows.on.style.marginLeft) || 0;
-    var pad = 0;
-
-    if (list.length && home.arrows.on.classList.contains('on')) {
-      var end = tabs.scrollWidth - tabs.clientWidth - now;
-      var stops = tabStops(list);
-
-      for (var i = 0; end > 0 && i < stops.length; i++) {
-        if (stops[i] >= end - 1) {
-          pad = Math.max(0, stops[i] - end);
-          break;
-        }
-      }
-    }
-
-    setStyle(home.arrows.on, 'marginLeft', pad ? pad + 'px' : '');
-  }
-
-  // Where the bar is, or where it is still sliding to after a step.
-  function tabScrollAt(tabs) {
-    return Date.now() < (tabs.slmhUntil || 0) ? tabs.slmhTarget : tabs.scrollLeft;
-  }
-
-  function scrollTabsTo(tabs, x) {
-    var end = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
-
-    tabs.slmhTarget = Math.max(0, Math.min(end, x));
-    tabs.slmhUntil = Date.now() + TAB_SCROLL_MS;
-    tabs.scrollLeft = tabs.slmhTarget;
-  }
-
-  function stepTabs(tabs, by) {
-    var list = scrollingTabs(tabs);
+  function stepTabs(row, by) {
+    var list = rowTabs(row);
 
     if (!list.length) return;
 
     var stops = tabStops(list);
-    var near = nearestStop(stops, tabScrollAt(tabs));
+    var near = nearestStop(stops, tabScrollAt(row));
 
-    scrollTabsTo(tabs, stops[Math.max(0, Math.min(stops.length - 1, near + by))]);
+    scrollTabsTo(row, stops[Math.max(0, Math.min(stops.length - 1, near + by))]);
   }
 
   // Forward to the first tab cut off on the right; back as far as keeps the tab now at the start in view. At least
-  // one tab either way, so a tab wider than the view is not stuck on.
-  function pageTabs(tabs, way) {
-    var list = scrollingTabs(tabs);
+  // one tab either way, so a tab wider than the row is not stuck on.
+  function pageTabs(row, way) {
+    var list = rowTabs(row);
 
     if (!list.length) return;
 
     var stops = tabStops(list);
-    var at = tabScrollAt(tabs);
-    var view = tabView(tabs);
+    var at = tabScrollAt(row);
+    var view = row.clientWidth;
     var near = nearestStop(stops, at);
     var to = near + way;
     var i;
@@ -2318,7 +2269,7 @@
       for (i = near - 1; i >= 0 && stops[near] + list[near].offsetWidth - stops[i] <= view + 1; i--) to = i;
     }
 
-    scrollTabsTo(tabs, stops[Math.max(0, Math.min(stops.length - 1, to))]);
+    scrollTabsTo(row, stops[Math.max(0, Math.min(stops.length - 1, to))]);
   }
 
   function nearestStop(stops, at) {
@@ -2331,85 +2282,9 @@
     return near;
   }
 
-  // A and D move the game's chosen tab, maybe off the visible part of the row, so the row follows it to the
-  // nearest stop that shows it whole. Only a new choice moves the row, so the player can still scroll away from it.
-  function revealChosenTab(tabs) {
-    var list = scrollingTabs(tabs);
-    var chosen = list.filter(function (tab) {
-      return tab.classList.contains('active') || tab.classList.contains('slmh-was');
-    })[0];
-
-    // Back on the bag tab, the next storage tab chosen is a new choice again.
-    if (!chosen) {
-      tabs.slmhChosen = null;
-
-      return;
-    }
-
-    if (chosen === tabs.slmhChosen) return;
-
-    tabs.slmhChosen = chosen;
-
-    var stops = tabStops(list);
-    var index = list.indexOf(chosen);
-    var at = tabScrollAt(tabs);
-    var right = stops[index] + chosen.offsetWidth - tabView(tabs);
-
-    if (stops[index] < at - 1) return scrollTabsTo(tabs, stops[index]);
-    if (right <= at + 1) return;
-
-    for (var i = 0; i <= index; i++) {
-      if (stops[i] >= right - 1) return scrollTabsTo(tabs, stops[i]);
-    }
-
-    // A tab wider than the view shows from its start.
-    scrollTabsTo(tabs, stops[index]);
-  }
-
-  function makeArrows(doc, tabs) {
-    var back = make(doc, 'div', 'slmh-arrow', '<');
-    var on = make(doc, 'div', 'slmh-arrow r', '>');
-
-    tipFor(back, say('tabsBackTip'));
-    tipFor(on, say('tabsOnTip'));
-    back.addEventListener('click', function () { pageTabs(tabs, -1); });
-    on.addEventListener('click', function () { pageTabs(tabs, 1); });
-    if (tabs.slmhScrolls) return { back: back, on: on };
-
-    // The bar outlives its arrows when Home is taken off and put back, so it is hooked only once.
-    tabs.slmhScrolls = true;
-    tabs.addEventListener('scroll', function () { if (home.arrows) showArrows(tabs); });
-    tabs.addEventListener('wheel', function (e) {
-      if (!home.arrows || tabs.scrollWidth <= tabs.clientWidth + 1) return;
-
-      e.preventDefault();
-      // A notch is one tab; a touchpad's small deltas add up to one.
-      tabs.slmhWheel = (tabs.slmhWheel || 0) + (e.deltaY || e.deltaX);
-      if (Math.abs(tabs.slmhWheel) < WHEEL_NOTCH) return;
-      stepTabs(tabs, tabs.slmhWheel > 0 ? 1 : -1);
-      tabs.slmhWheel = 0;
-    }, { passive: false });
-
-    return { back: back, on: on };
-  }
-
-  function showArrows(tabs) {
-    var isOverflowing = tabs.scrollWidth > tabs.clientWidth + 1;
-    var end = tabs.scrollWidth - tabs.clientWidth - 1;
-
-    setClass(home.arrows.back, 'on', isOverflowing);
-    setClass(home.arrows.on, 'on', isOverflowing);
-    setClass(home.arrows.back, 'off', tabs.scrollLeft <= 0);
-    setClass(home.arrows.on, 'off', tabs.scrollLeft >= end);
-  }
-
   // Only a real change is written: the tab bar's observer sees every write and would run again for nothing.
   function setClass(node, className, isOn) {
     if (node.classList.contains(className) !== isOn) node.classList.toggle(className, isOn);
-  }
-
-  function setStyle(node, name, value) {
-    if (node.style[name] !== value) node.style[name] = value;
   }
 
   // A and D switch the game's tab with no click, and the game then marks the new tab active. A game tab marked active
@@ -2504,7 +2379,7 @@
     if (home.station.model === 'trade') doc.addEventListener('mouseup', takeBackOnHomeDrop, true);
   }
 
-  // Our own tabs and arrows changing, or only being put in, is no news; anything else, a removal of ours included, is.
+  // Our own tabs changing, or only being put in, is no news; anything else, a removal of ours included, is.
   function isGameMutation(record) {
     if (isHomeTabNode(record.target)) return false;
     if (record.type !== 'childList' || record.removedNodes.length || !record.addedNodes.length) return true;
@@ -2517,7 +2392,7 @@
   }
 
   function isHomeTabNode(node) {
-    return !!node && (node === home.tab || node === home.back || (!!home.arrows && (node === home.arrows.back || node === home.arrows.on)));
+    return !!node && (node === home.tab || node === home.back);
   }
 
   // A drag off the drone let go over the Home list takes that offer back, as a right click on the drone does, and
@@ -2547,7 +2422,11 @@
 
   // The Vue pages keep their state in the mounted app's setup state, reached through its container.
   function vueSetup() {
-    var app = home.doc && home.doc.querySelector('#app');
+    return vueSetupIn(home.doc);
+  }
+
+  function vueSetupIn(doc) {
+    var app = doc && doc.querySelector('#app');
     var instance = app && app._vnode && app._vnode.component;
 
     return instance && instance.setupState ? instance.setupState : null;
@@ -2605,7 +2484,6 @@
     if (home.observer) home.observer.disconnect();
     if (home.tab && home.tab.parentNode) home.tab.parentNode.removeChild(home.tab);
     if (home.back && home.back.parentNode) home.back.parentNode.removeChild(home.back);
-    if (home.arrows) removeArrows();
     if (home.tabsEl) {
       unpinFirstTab(home.tabsEl);
       segBar(home.tabsEl).classList.remove('slmh-seg');
@@ -2625,24 +2503,9 @@
     home.observer = null;
     home.tab = null;
     home.back = null;
-    home.arrows = null;
     home.panel = null;
     home.tabsEl = null;
     home.barHeight = -1;
-  }
-
-  function removeArrows() {
-    [home.arrows.back, home.arrows.on].forEach(function (arrow) {
-      if (arrow.parentNode) arrow.parentNode.removeChild(arrow);
-    });
-
-    if (!home.tabsEl) return;
-
-    home.tabsEl.classList.remove('slmh-scroll');
-    Array.prototype.forEach.call(home.tabsEl.querySelectorAll('.slmh-pin'), function (tab) {
-      tab.classList.remove('slmh-pin');
-      tab.style.left = '';
-    });
   }
 
   function showHome() {
@@ -2693,12 +2556,16 @@
     var box = boxOf(home.panel);
     var zoom = uiZoom(root);
     var inset = function (px) { return Math.round((parseFloat(px) || 0) / zoom) + 'px'; };
+    var belowTabs = offsetTopIn(tabs, home.panel) + tabs.offsetHeight + PANE_TAB_GAP;
     var place = box ? boxInside(box, view.getComputedStyle(box)) : {
-      top: offsetTopIn(tabs, home.panel) + tabs.offsetHeight + PANE_TAB_GAP,
+      top: belowTabs,
       left: style.paddingLeft,
       right: style.paddingRight,
       bottom: style.paddingBottom
     };
+
+    // The bag screen's tab bar sits at the top of its box, so the list starts below it.
+    if (box && box.contains(tabs)) place.top = belowTabs;
 
     Object.keys(place).forEach(function (side) {
       var at = inset(place[side]);
@@ -3246,6 +3113,16 @@
     return owner ? String(owner) : null;
   }
 
+  // The bag side's tabs in the page's order, which a switch counts by. A storage tab dragged to a new place moves there
+  // in the page at once, before the plugin hears of it, so the page's list comes first.
+  function bagSideOwners() {
+    var setup = vueSetup();
+
+    if (setup && Array.isArray(setup.aTabs)) return setup.aTabs.map(function (t) { return String(t.owner); });
+
+    return (home.data && home.data.tabs) || [];
+  }
+
   function toolTableOwner(leftTab) {
     var cabinet = typeof leftTab === 'number' && leftTab >= 2 ? toolTableTabs()[leftTab - 2] : null;
 
@@ -3261,7 +3138,7 @@
       return Array.prototype.map.call(win.document.querySelectorAll('.bag-tab[data-owner]'), function (t) { return t.getAttribute('data-owner'); });
     }
 
-    if (home.station.model === 'atab') return (home.data && home.data.tabs) || [];
+    if (home.station.model === 'atab') return bagSideOwners();
 
     if (home.station.model === 'tooltable') {
       return toolTableTabs().filter(function (t) { return !t.isRack; }).map(function (t) { return String(t.ownerId); });

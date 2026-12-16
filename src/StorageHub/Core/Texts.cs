@@ -193,8 +193,6 @@ public static class Texts
         ("homeCloseTip", new("Close this storage", "关闭这个储物家具")),
         ("homeShutTip", new("Close the home storage list", "关闭家中储物列表")),
         ("scopeUsableTip", new("Show only what this station can use", "只显示这里能用的物品")),
-        ("tabsBackTip", new("Scroll the tabs back", "向前滚动标签页")),
-        ("tabsOnTip", new("Scroll to more tabs", "滚动查看更多标签页")),
         ("scopeAllTip", new("Show everything in your storages", "显示储物家具里的所有物品")),
         ("homeItemTip", new("{0} in {1}", "{1}里有 {0} 个")),
     };

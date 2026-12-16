@@ -93,6 +93,19 @@ var FakeElement = class {
 
   get lastChild() { return this.children.length ? this.children[this.children.length - 1] : null; }
 
+  get lastElementChild() { return this.lastChild; }
+
+  get nextElementSibling() { return this.siblingAt(1); }
+
+  get previousElementSibling() { return this.siblingAt(-1); }
+
+  siblingAt(step) {
+    var around = this.parentElement ? this.parentElement.children : [];
+    var at = around.indexOf(this) + step;
+
+    return at >= 0 && at < around.length ? around[at] : null;
+  }
+
   // In the page while some ancestor is a document's head or body.
   get isConnected() {
     for (var element = this; element; element = element.parentElement) {

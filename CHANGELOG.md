@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.14
+
+- Fixed the Home tab and the storage tabs on the new tab bar in Survival Log 1.2. The arrows and the mouse wheel still scroll the storage tabs a whole tab at a time.
+
 ## 0.17.13
 
 - Made for Survival Log 1.2.24311.

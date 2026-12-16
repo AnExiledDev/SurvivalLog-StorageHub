@@ -143,7 +143,35 @@ public class StackMergePlanTests
 
 public class ItemTraitsTests
 {
-    private static readonly ItemTraits Plain = new(Polluted: false, IsMapPreset: false, NoPackage: false, BurnValue: 0, Weight: 100, Values: "-", EffectEnds: "-");
+    private const float Now = 100f;
+
+    private static readonly ItemTraits Plain = new(Polluted: false, IsMapPreset: false, NoPackage: false, BurnValue: 0, Weight: 100, Values: "-", EffectEnds: "-", Soaked: false, AnimalState: 0);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_soaked_unit_and_a_dry_unit_of_the_same_item_never_merge(bool neverSpoils)
+    {
+        var dry = Stack(1, Apple, 4, Plain.Key(neverSpoils));
+        var alsoDry = Stack(2, Apple, 3, Plain.Key(neverSpoils));
+        var soaked = Stack(2, Apple, 3, (Plain with { Soaked = true }).Key(neverSpoils));
+
+        Assert.NotEmpty(StackMerge.Plan(new[] { dry, alsoDry }, Now));
+        Assert.Empty(StackMerge.Plan(new[] { dry, soaked }, Now));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Two_units_in_different_animal_states_never_merge(bool neverSpoils)
+    {
+        var first = Stack(1, Apple, 4, (Plain with { AnimalState = 1 }).Key(neverSpoils));
+        var sameState = Stack(2, Apple, 3, (Plain with { AnimalState = 1 }).Key(neverSpoils));
+        var otherState = Stack(2, Apple, 3, (Plain with { AnimalState = 2 }).Key(neverSpoils));
+
+        Assert.NotEmpty(StackMerge.Plan(new[] { first, sameState }, Now));
+        Assert.Empty(StackMerge.Plan(new[] { first, otherState }, Now));
+    }
 
     [Fact]
     public void A_never_spoiling_item_found_on_the_map_shares_a_key_with_one_made_or_bought()
@@ -180,6 +208,9 @@ public class ItemTraitsTests
 
         Assert.Equal(new[] { "mapPreset", "weight" }, ItemTraits.Differing(keys));
     }
+
+    private static MergeStack Stack(long id, int configId, int count, string traits) =>
+        new(id, configId, count, 10, MergeRuleTests.Fresh(130f), traits, NeverSpoils: false, TouchesMold: false);
 }
 
 public class KeptApartTests
@@ -189,7 +220,7 @@ public class KeptApartTests
     [Fact]
     public void Stacks_kept_apart_by_traits_are_explained_by_the_differing_trait_names()
     {
-        var plain = new ItemTraits(false, false, false, 0, 100, "-", "-");
+        var plain = new ItemTraits(false, false, false, 0, 100, "-", "-", false, 0);
         var stacks = new[] { Stack(1, Apple, 4, plain.Key(false)), Stack(2, Apple, 3, (plain with { Polluted = true }).Key(false)) };
 
         var reasons = StackMerge.WhyKeptApart(stacks, StackMerge.Plan(stacks, Now));

@@ -5,10 +5,10 @@ namespace StorageHub.Core;
 
 /// <summary>
 /// Everything an item carries that a merge would flatten and the freshness rule does not cover: mold, the map-preset and
-/// packaging flags, burn value, weight and its per-item value arrays (already turned into text). Stacks merge only when
-/// their keys match.
+/// packaging flags, burn value, weight, its per-item value arrays (already turned into text), whether flood water soaked
+/// it and its animal state. Stacks merge only when their keys match.
 /// </summary>
-public readonly record struct ItemTraits(bool Polluted, bool IsMapPreset, bool NoPackage, int BurnValue, int Weight, string Values, string EffectEnds)
+public readonly record struct ItemTraits(bool Polluted, bool IsMapPreset, bool NoPackage, int BurnValue, int Weight, string Values, string EffectEnds, bool Soaked, int AnimalState)
 {
     private const char PieceSeparator = '|';
     private const char NameSeparator = '=';
@@ -29,6 +29,8 @@ public readonly record struct ItemTraits(bool Polluted, bool IsMapPreset, bool N
             Piece("weight", Weight),
             Piece("values", Values),
             Piece("effectEnds", EffectEnds),
+            Piece("soaked", Soaked),
+            Piece("animalState", AnimalState),
         };
 
         if (!neverSpoils) pieces.Insert(1, Piece("mapPreset", IsMapPreset));

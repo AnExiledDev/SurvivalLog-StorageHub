@@ -173,7 +173,7 @@ internal sealed class BagOrganizer
     }
 
     private static ItemTraits Traits(ItemData data) =>
-        new(data.Polluted, data.IsMapPreset, data.NoPackage, data.InstanceBurnValue, data.InstanceWeight, Floats(data.InstanceVD), Floats(data.InstanceEffectEnd));
+        new(data.Polluted, data.IsMapPreset, data.NoPackage, data.InstanceBurnValue, data.InstanceWeight, Floats(data.InstanceVD), Floats(data.InstanceEffectEnd), data.Soaked, data.AnimalState);
 
     private static string Floats(Il2CppStructArray<float>? values)
     {
@@ -229,7 +229,7 @@ internal sealed class BagOrganizer
     /// </summary>
     private static bool HasOwnRules(ItemManager items, long ownerId) =>
         items.IsCookingFurnitureBag(ownerId) || items.IsInCompostBin(ownerId) || ItemManager.IsMaterialRackOwner(ownerId)
-        || ItemManager.IsSyntheticBagOwner(ownerId) || ItemManager.IsLockedBagOwner(ownerId) || ItemManager.IsHotPotWorkbench(ownerId);
+        || ItemManager.IsSyntheticBagOwner(ownerId) || ItemManager.IsLockedBagOwner(ownerId) || ItemManager.IsNoMergeCookingBench(ownerId);
 
     /// <summary>
     /// The bag's mold cells inside its grid, from the same table the game's PackNewItemAvoidingMold packs around. Null,

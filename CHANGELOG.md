@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.13
+
+- Made for Survival Log 1.2.24311.
+- When a tidy tops up stacks, a waterlogged item no longer goes into a dry stack of the same item.
+
 ## 0.17.12
 
 - Put away and Put bag away now leave the items you locked in your bag alone. A locked stack counts toward your keep list.

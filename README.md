@@ -142,7 +142,7 @@ This is how tidying works with the default settings. You can turn off the tidy o
 
 ### Merging stacks
 
-Before a tidy, partial stacks of the same item are topped up from each other. A storage holding 7, 5 and 4 berries with a stack limit of 10 ends up with 10 and 6.
+Before a tidy, partial stacks of the same item are topped up from each other. A storage holding 7, 5 and 4 berries with a stack limit of 10 ends up with 10 and 6. Waterlogged and dry stacks of the same item stay apart.
 
 - Food merges only when the two stacks spoil within an hour of each other, the same rule the Stacking mod uses. The food poured in takes the spoil time of the stack it joins, so it can end up as much as an hour older or fresher than it was.
 - Items that never spoil merge when their uses left match, whenever they were picked up and whether they were found on the map, made or bought.
@@ -166,7 +166,7 @@ Before a tidy, partial stacks of the same item are topped up from each other. A 
 
 ## Requirements
 
-- Survival Log 1.1.22650. Built for this version. A game update can break it until the mod is updated.
+- Survival Log 1.2.24311. Built for this version. A game update can break it until the mod is updated.
 - The [BepInEx Pack for Survival Log](https://www.nexusmods.com/survivallog/mods/12), the BepInEx 6 (IL2CPP) build for the game.
 - Optional: [Stacking](https://www.nexusmods.com/survivallog/mods/74). With it, the panel can take part of a stack and "Fill bag from storage" takes just the amount short.
 - Optional: [Info Pack](https://www.nexusmods.com/survivallog/mods/81) 0.8.7 or newer, for its item tooltips in the panel.

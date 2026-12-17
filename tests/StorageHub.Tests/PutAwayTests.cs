@@ -15,6 +15,8 @@ public class PutAwayTests
     /// <summary>What the game's rack rule ranks a material it has a slot for: one step more specific than MaterialsOnly.</summary>
     private static readonly PutRank RackSlot = new(Level: 4, Specificity: 16);
 
+    private static bool NoneLocked(ItemStack stack) => false;
+
     private static Inventory WithRack(params ItemStack[] stacks) => Home(stacks) with { Storages = new[] { Bag, Fridge, Box, Rack } };
 
     /// <summary>The rack has a slot for Wood only; Rope is a material it has none for, the way it has none for straps.</summary>
@@ -265,7 +267,7 @@ public class PutAwayTests
         var small = Stack(2, Rope, 3, Box);
         var elsewhere = Stack(3, Rope, 1, Fridge);
 
-        var steps = StoragePlan.PutOne(Home(big, small, elsewhere), Rope, Box.OwnerId, hopper);
+        var steps = StoragePlan.PutOne(Home(big, small, elsewhere), Rope, Box.OwnerId, hopper, NoneLocked);
 
         Assert.Equal(new[] { (small with { Count = 1 }, hopper) }, steps.Select(s => (s.Stack, s.Targets.Single())));
     }
@@ -273,8 +275,32 @@ public class PutAwayTests
     [Fact]
     public void Putting_one_with_none_of_the_item_in_that_storage_plans_nothing()
     {
-        Assert.Empty(StoragePlan.PutOne(Home(Stack(1, Rope, 4, Fridge)), Rope, Box.OwnerId, 900));
-        Assert.Empty(StoragePlan.PutOne(Home(Stack(1, Rope, 4, Box)), Rope, Box.OwnerId, Box.OwnerId));
+        Assert.Empty(StoragePlan.PutOne(Home(Stack(1, Rope, 4, Fridge)), Rope, Box.OwnerId, 900, NoneLocked));
+        Assert.Empty(StoragePlan.PutOne(Home(Stack(1, Rope, 4, Box)), Rope, Box.OwnerId, Box.OwnerId, NoneLocked));
+    }
+
+    /// <summary>
+    /// The game's quick move skips a locked item (ItemManager.TryQuickMoveItems), so feeding a station one unit from the
+    /// bag beside it must never pick the stack the player locked.
+    /// </summary>
+    [Fact]
+    public void Putting_one_from_the_bag_skips_a_locked_stack_even_when_it_is_the_smallest()
+    {
+        const long hopper = 900;
+        var locked = Stack(1, Rope, 2, Bag);
+        var open = Stack(2, Rope, 5, Bag);
+
+        var steps = StoragePlan.PutOne(Home(locked, open), Rope, Bag.OwnerId, hopper, stack => stack == locked);
+
+        Assert.Equal(new[] { (open with { Count = 1 }, hopper) }, steps.Select(s => (s.Stack, s.Targets.Single())));
+    }
+
+    [Fact]
+    public void Putting_one_when_every_stack_of_the_item_is_locked_moves_nothing()
+    {
+        var locked = Stack(1, Rope, 4, Bag);
+
+        Assert.Empty(StoragePlan.PutOne(Home(locked), Rope, Bag.OwnerId, 900, stack => stack == locked));
     }
 
     [Fact]

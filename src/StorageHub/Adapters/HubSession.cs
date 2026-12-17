@@ -657,7 +657,7 @@ internal sealed class HubSession
     {
         if (!RefreshInventory(out var reason)) return NotAvailable(reason);
 
-        return Execute(StoragePlan.PutOne(_inventory, configId, ownerId, targetOwnerId), MoveOneAndLog);
+        return Execute(StoragePlan.PutOne(_inventory, configId, ownerId, targetOwnerId, stack => _game.IsLocked(stack.ItemId)), MoveOneAndLog);
     }
 
     /// <summary>

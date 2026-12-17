@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.15
+
+- Made for Survival Log 1.2.24330.
+- At the shredder and the workbench, clicking an item in the Home tab now skips the items you locked in your bag, the same as Put away.
+
 ## 0.17.14
 
 - Fixed the Home tab and the storage tabs on the new tab bar in Survival Log 1.2. The arrows and the mouse wheel still scroll the storage tabs a whole tab at a time.

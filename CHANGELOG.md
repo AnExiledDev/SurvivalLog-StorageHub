@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.16
+
+- Made for Survival Log 1.2.24510.
+- Fixed the bag screen when you have a lot of home storages. Their tabs could push the bag's side off the left of the screen, so its items and the storage you picked never showed. It now stays on screen, and the tabs scroll in the room it has.
+
 ## 0.17.15
 
 - Made for Survival Log 1.2.24330.

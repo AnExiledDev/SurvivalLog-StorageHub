@@ -32,25 +32,41 @@ public class BagSlotTests
     }
 
     [Fact]
-    public void The_storage_tabs_add_nothing_to_the_panels_width_and_get_the_whole_space()
+    public void The_storage_tabs_add_nothing_to_the_panels_width()
+    {
+        OpenStorage();
+
+        _engine.Execute("poll();");
+
+        Assert.Matches(@"\.bag-slot\.is-anchored \.bag-tabs-scroll\{[^}]*contain:inline-size", Css());
+    }
+
+    /// <summary>A panel stretched to fill its space centres the bag's box away from the buttons in the middle, and Pack
+    /// Rat, which sizes the space from the panel's width, could no longer narrow it. The panel keeps its own width at the
+    /// right of the space.</summary>
+    [Fact]
+    public void The_panel_keeps_its_own_width_at_the_right_of_its_space()
     {
         OpenStorage();
 
         _engine.Execute("poll();");
 
         var css = Css();
-        Assert.Matches(@"\.bag-slot\.is-anchored \.bag-tabs-scroll\{[^}]*contain:inline-size", css);
-        Assert.Matches(@"\.bag-panel:has\(\.bag-tabs-scroll\)\{[^}]*flex-grow:1", css);
+        Assert.Matches(@"\.bag-slot\.is-anchored>\.bag-panel\{[^}]*margin-left:auto", css);
+        Assert.DoesNotMatch(@"flex-grow:[1-9]", css);
+        Assert.DoesNotMatch(@"\.bag-panel[^{]*\{[^}]*flex:[1-9]", css);
     }
 
     [Fact]
     public void The_screen_refits_to_the_window_once_the_style_is_in()
     {
         OpenStorage();
+        var before = _engine.Evaluate("gameWindow.sent.filter(function (t) { return t === 'resize'; }).length").AsNumber();
 
         _engine.Execute("poll();");
 
-        Assert.Contains("resize", _engine.Evaluate("gameWindow.sent.join(',')").AsString());
+        var after = _engine.Evaluate("gameWindow.sent.filter(function (t) { return t === 'resize'; }).length").AsNumber();
+        Assert.Equal(before + 1, after);
     }
 
     [Fact]

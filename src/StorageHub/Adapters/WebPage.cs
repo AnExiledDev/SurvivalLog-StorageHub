@@ -26,7 +26,7 @@ internal sealed class WebPage
         _script = new ExiledToolkit.Web.WebPage(typeof(WebPage).Assembly, ScriptResource, Global, PageCommand.Prefix + "noscript", log)
         {
             // The words are a few kilobytes, and once went out with every call; the Toolkit sends them only when the page lacks them.
-            Words = isChinese => PageWords.Script(isChinese, _toggleKey),
+            Words = isChinese => PageStatement.Script(isChinese, _toggleKey),
         };
     }
 

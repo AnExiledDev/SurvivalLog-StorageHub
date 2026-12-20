@@ -172,7 +172,7 @@ public class TextsTests
     [Fact]
     public void The_words_statement_carries_every_label_in_the_chosen_language()
     {
-        var script = PageWords.Script(isChinese: true, "F8");
+        var script = PageStatement.Script(isChinese: true, "F8");
 
         Assert.StartsWith("window.__storagehubWords={", script);
         Assert.All(Texts.Page, word => Assert.Contains(JsText.Literal(word.Key) + ":" + JsText.Literal(word.Phrase.Zh), script));
@@ -182,16 +182,16 @@ public class TextsTests
     [Fact]
     public void The_words_statement_is_built_once_per_language_and_key()
     {
-        var first = PageWords.Script(isChinese: false, "F7");
+        var first = PageStatement.Script(isChinese: false, "F7");
 
-        Assert.Same(first, PageWords.Script(isChinese: false, "F7"));
+        Assert.Same(first, PageStatement.Script(isChinese: false, "F7"));
 
-        var chinese = PageWords.Script(isChinese: true, "F7");
-        var otherKey = PageWords.Script(isChinese: false, "F9");
+        var chinese = PageStatement.Script(isChinese: true, "F7");
+        var otherKey = PageStatement.Script(isChinese: false, "F9");
 
         Assert.Contains(JsText.Literal("homeTab") + ":" + JsText.Literal(Texts.Page.Single(word => word.Key == "homeTab").Phrase.Zh), chinese);
         Assert.Contains("window.__storagehubToggleKey=\"F9\";", otherKey);
-        Assert.Contains("window.__storagehubToggleKey=\"F7\";", PageWords.Script(isChinese: false, "F7"));
+        Assert.Contains("window.__storagehubToggleKey=\"F7\";", PageStatement.Script(isChinese: false, "F7"));
     }
 
     [Theory]
@@ -199,7 +199,7 @@ public class TextsTests
     [InlineData(true)]
     public void The_footer_names_the_key_the_player_set_instead_of_F8(bool isChinese)
     {
-        var script = PageWords.Script(isChinese, "Insert");
+        var script = PageStatement.Script(isChinese, "Insert");
 
         Assert.Contains("window.__storagehubToggleKey=\"Insert\";", script);
         Assert.Contains("{0} / Esc", Texts.Page.Single(word => word.Key == "closeKeys").Phrase.Pick(isChinese));

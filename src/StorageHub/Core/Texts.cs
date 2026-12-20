@@ -197,15 +197,18 @@ public static class Texts
         ("homeItemTip", new("{0} in {1}", "{1}里有 {0} 个")),
     };
 
+    /// <summary>The words page.js reads by name, sent in the game's language and again when the translation changes.</summary>
+    public static readonly ExiledToolkit.Web.PageWords Words = new("window.__storagehubWords", Page);
+
     public static IReadOnlyList<Phrase> All { get; } = Collect();
 
     /// <summary>Sentences in a row: English puts a space between them, Chinese runs them together after the full stop.</summary>
-    public static string Sentences(bool isChinese, params string[] sentences) => string.Join(isChinese ? "" : " ", sentences.Where(sentence => sentence.Length > 0));
+    public static string Sentences(bool isChinese, params string[] sentences) => JoinTexts.Sentences(isChinese, sentences);
 
     /// <summary>A list of names or amounts, at most shown entries long, with how many more there were.</summary>
     public static string List(bool isChinese, IReadOnlyList<string> entries, int shown)
     {
-        var listed = string.Join(isChinese ? "、" : ", ", entries.Take(shown));
+        var listed = JoinTexts.List(isChinese, entries.Take(shown));
 
         return entries.Count > shown ? ListMore.Say(isChinese, listed, entries.Count - shown) : listed;
     }

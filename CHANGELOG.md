@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.17
+
+- Made for Survival Log 1.2.24510. Needs Exiled's Toolkit 0.34.0 or newer.
+- Cleaned up how the mod keeps its text, so it can be translated. Nothing you see changes.
+
 ## 0.17.16
 
 - Made for Survival Log 1.2.24510.

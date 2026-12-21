@@ -23,6 +23,7 @@
     <EmbeddedResource Include="..\..\src\StorageHub\page.js" LogicalName="StorageHub.page.js" Link="page.js" />
     <!-- The Toolkit's page API, which page.js uses, from the Toolkit's source. -->
     <EmbeddedResource Include="$(ToolkitSrc)\api.js" LogicalName="ExiledToolkit.api.js" Link="Toolkit\api.js" />
+    <EmbeddedResource Include="$(ToolkitSrc)\text.js" LogicalName="ExiledToolkit.text.js" Link="Toolkit\text.js" />
     <!-- A fake Root.html for page.js, run in Jint. -->
     <EmbeddedResource Include="PageFake.js" LogicalName="StorageHub.Tests.PageFake.js" />
   </ItemGroup>

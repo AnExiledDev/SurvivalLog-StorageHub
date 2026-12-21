@@ -27,6 +27,7 @@ internal sealed class WebPage
         {
             // The words are a few kilobytes, and once went out with every call; the Toolkit sends them only when the page lacks them.
             Words = isChinese => PageStatement.Script(isChinese, _toggleKey),
+            ToolkitScripts = new[] { ExiledToolkit.Web.WebPage.Text },
         };
     }
 

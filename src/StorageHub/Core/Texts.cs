@@ -81,8 +81,6 @@ public static class Texts
         ("putAwayFloor", new("Put each item on the floor at home into the storages tagged for it, and the rest into your bag", "把家里地面上的每件物品放进标签对应的储物家具，其余的放进背包")),
         ("closeKeys", new("{0} / Esc to close", "按 {0} / Esc 关闭")),
         ("escClose", new("Esc to close", "按 Esc 关闭")),
-        ("subItems", new("{0} kinds of item across {1} storages and your bag", "{1} 个储物家具和背包里共有 {0} 种物品")),
-        ("subRot", new("Food that spoils, soonest first, across {0} storages, your bag and the floor at home", "{0} 个储物家具、背包和家里地面上会腐败的食物，最快腐败的排在前面")),
         ("subKeep", new("Putting your bag away leaves these in your bag", "收纳背包时，这些物品会留在背包里")),
         ("noMatch", new("Nothing matches that search.", "没有符合搜索的物品。")),
         ("noItems", new("No items found.", "没有找到物品。")),
@@ -118,8 +116,6 @@ public static class Texts
         ("goFloor", new("Put floor away", "收纳地面物品")),
         ("allPlaces", new("All places", "所有地方")),
         ("placeTip", new("Show only the items in one place", "只显示某个地方的物品")),
-        ("totalPlaces", new("{0} in total, in {1} places", "共 {0} 个，分布在 {1} 处")),
-        ("totalPlace", new("{0} in total, in one place", "共 {0} 个，都在一处")),
         ("keepingBag", new("keeping {0} in your bag", "背包里留 {0} 个")),
         ("whereIs", new("Where it is", "存放位置")),
         ("rotSpoiled", new("Spoiled", "已腐败")),
@@ -141,7 +137,6 @@ public static class Texts
         ("homeBag", new("Bag", "背包")),
         ("homeTab", new("Home", "家中")),
         ("homeTitle", new("Home storage", "家中储物")),
-        ("homeSub", new("{0} storages", "{0} 个储物家具")),
         ("homeSearch", new("Search every storage...", "搜索所有储物家具…")),
         ("scopeCooking", new("For cooking", "烹饪可用")),
         ("scopeRatCage", new("For the rat cage", "鼠笼可用")),
@@ -157,7 +152,6 @@ public static class Texts
         ("homeOpen", new("Open", "打开")),
         ("homeClose", new("Close", "关闭")),
         ("homeUsable", new("{0} usable", "可用 {0}")),
-        ("homeItems", new("{0} items", "{0} 种物品")),
         ("tagUse", new("Use", "使用")),
         ("tagBag", new("To bag", "放进背包")),
         ("tagWish", new("Wanted", "她想要")),
@@ -182,7 +176,6 @@ public static class Texts
         ("noSplit", new("Taking part of a stack needs the Stacking mod, so you can only take all of it from each place.", "取出一堆中的一部分需要 Stacking 模组，所以每处只能全部取出。")),
         ("fill", new("Fill bag from storage", "从储物家具补满背包")),
         ("fillTip", new("Take what your bag is short of from your home storages (never from a drone)", "从家中储物家具取出背包还缺的物品（不会从无人机取）")),
-        ("fillShort", new("Short of {0} items, {1} of them in storage", "缺 {0} 种，可从储物家具补 {1} 种")),
         ("fillDone", new("Your bag holds everything on the list.", "背包里已有清单上的全部物品。")),
         ("stored", new("{0} in storage", "储物 {0}")),
         ("storedTip", new("How many your home storages hold. \"Fill bag from storage\" can take these.", "家中储物家具里有多少。「从储物家具补满背包」可以取用这些。")),
@@ -197,8 +190,21 @@ public static class Texts
         ("homeItemTip", new("{0} in {1}", "{1}里有 {0} 个")),
     };
 
+    /// <summary>The panel's lines that change with a count. page.js passes the count first, as {0}.</summary>
+    public static readonly (string Name, Counted Counted)[] PageCounts =
+    {
+        ("storages", new(new("{0} storage", "{0} 个储物家具"), new("{0} storages", "{0} 个储物家具"))),
+        // {1} is the "storages" count.
+        ("subItems", new(new("{0} kind of item across {1} and your bag", "{1}和背包里共有 {0} 种物品"), new("{0} kinds of item across {1} and your bag", "{1}和背包里共有 {0} 种物品"))),
+        ("subRot", new(new("Food that spoils, soonest first, across {0} storage, your bag and the floor at home", "{0} 个储物家具、背包和家里地面上会腐败的食物，最快腐败的排在前面"), new("Food that spoils, soonest first, across {0} storages, your bag and the floor at home", "{0} 个储物家具、背包和家里地面上会腐败的食物，最快腐败的排在前面"))),
+        // {0} is how many places hold the item, {1} how many there are in all.
+        ("totalPlaces", new(new("{1} in total, in one place", "共 {1} 个，都在一处"), new("{1} in total, in {0} places", "共 {1} 个，分布在 {0} 处"))),
+        ("homeItems", new(new("{0} item", "{0} 种物品"), new("{0} items", "{0} 种物品"))),
+        ("fillShort", new(new("Short of {0} item, {1} in storage", "缺 {0} 种，可从储物家具补 {1} 种"), new("Short of {0} items, {1} of them in storage", "缺 {0} 种，可从储物家具补 {1} 种"))),
+    };
+
     /// <summary>The words page.js reads by name, sent in the game's language and again when the translation changes.</summary>
-    public static readonly ExiledToolkit.Web.PageWords Words = new("window.__storagehubWords", Page);
+    public static readonly ExiledToolkit.Web.PageWords Words = new("window.__storagehubWords", Page, PageCounts);
 
     public static IReadOnlyList<Phrase> All { get; } = Collect();
 
@@ -236,6 +242,12 @@ public static class Texts
         };
 
         foreach (var (_, phrase) in Page) all.Add(phrase);
+
+        foreach (var (_, counted) in PageCounts)
+        {
+            all.Add(counted.One);
+            all.Add(counted.Many);
+        }
 
         return all;
     }

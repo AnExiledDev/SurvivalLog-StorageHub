@@ -172,6 +172,13 @@ var FakeElement = class {
   select() {}
 
   appendChild(child) {
+    // A fragment hands over its children, as in a browser.
+    if (child.tagName === '#fragment') {
+      child.children.slice().forEach(function (inner) { this.appendChild(inner); }, this);
+
+      return child;
+    }
+
     if (child.parentElement) child.parentElement.removeChild(child);
 
     child.parentElement = this;
@@ -297,6 +304,8 @@ var FakeDocument = class {
   createElement(tagName) { return new FakeElement(tagName, this); }
 
   createElementNS(namespace, tagName) { return new FakeElement(tagName, this); }
+
+  createDocumentFragment() { return new FakeElement('#fragment', this); }
 
   createTextNode(text) {
     var node = new FakeElement('#text', this);

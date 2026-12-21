@@ -148,7 +148,7 @@ public class TextsTests
     [Fact]
     public void The_page_asks_only_for_labels_the_plugin_sends()
     {
-        var keys = Texts.Page.Select(word => word.Key).ToHashSet();
+        var keys = Texts.Page.Select(word => word.Key).Concat(Texts.PageCounts.Select(count => count.Name)).ToHashSet();
         var script = PageScript();
         var asked = Regex.Matches(script, @"say\((?:[^'()]*\?\s*)?'(\w+)'(?:\s*:\s*'(\w+)')?").SelectMany(match => new[] { match.Groups[1], match.Groups[2] })
             .Concat(Regex.Matches(script, @"(?:labelWord|titleWord|bag|storage|drawer): '(\w+)'").Select(match => match.Groups[1]))
@@ -164,9 +164,16 @@ public class TextsTests
     public void The_pages_own_english_matches_what_the_plugin_sends_in_english()
     {
         var block = Regex.Match(PageScript(), @"var ENGLISH = \{\r?\n(.*?)\r?\n  \};", RegexOptions.Singleline).Groups[1].Value;
-        var english = Regex.Matches(block, @"^\s+(\w+): '((?:[^'\\]|\\.)*)',?\r?$", RegexOptions.Multiline).ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value);
+        var english = Regex.Matches(block, @"^\s+'?([\w.]+)'?: '((?:[^'\\]|\\.)*)',?\r?$", RegexOptions.Multiline).ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value);
+        var sent = Texts.Page.ToDictionary(word => word.Key, word => word.Phrase.En);
 
-        Assert.Equal(Texts.Page.ToDictionary(word => word.Key, word => word.Phrase.En), english);
+        foreach (var (name, counted) in Texts.PageCounts)
+        {
+            sent.Add(name, counted.Many.En);
+            sent.Add(name + ".one", counted.One.En);
+        }
+
+        Assert.Equal(sent, english);
     }
 
     [Fact]

@@ -56,8 +56,10 @@
     putAwayFloor: 'Put each item on the floor at home into the storages tagged for it, and the rest into your bag',
     closeKeys: '{0} / Esc to close',
     escClose: 'Esc to close',
-    subItems: '{0} kinds of item across {1} storages and your bag',
+    subItems: '{0} kinds of item across {1} and your bag',
+    'subItems.one': '{0} kind of item across {1} and your bag',
     subRot: 'Food that spoils, soonest first, across {0} storages, your bag and the floor at home',
+    'subRot.one': 'Food that spoils, soonest first, across {0} storage, your bag and the floor at home',
     subKeep: 'Putting your bag away leaves these in your bag',
     noMatch: 'Nothing matches that search.',
     noItems: 'No items found.',
@@ -93,8 +95,8 @@
     goFloor: 'Put floor away',
     allPlaces: 'All places',
     placeTip: 'Show only the items in one place',
-    totalPlaces: '{0} in total, in {1} places',
-    totalPlace: '{0} in total, in one place',
+    totalPlaces: '{1} in total, in {0} places',
+    'totalPlaces.one': '{1} in total, in one place',
     keepingBag: 'keeping {0} in your bag',
     whereIs: 'Where it is',
     rotSpoiled: 'Spoiled',
@@ -116,7 +118,8 @@
     homeBag: 'Bag',
     homeTab: 'Home',
     homeTitle: 'Home storage',
-    homeSub: '{0} storages',
+    storages: '{0} storages',
+    'storages.one': '{0} storage',
     homeSearch: 'Search every storage...',
     scopeCooking: 'For cooking',
     scopeRatCage: 'For the rat cage',
@@ -133,6 +136,7 @@
     homeClose: 'Close',
     homeUsable: '{0} usable',
     homeItems: '{0} items',
+    'homeItems.one': '{0} item',
     tagUse: 'Use',
     tagBag: 'To bag',
     tagWish: 'Wanted',
@@ -158,6 +162,7 @@
     fill: 'Fill bag from storage',
     fillTip: 'Take what your bag is short of from your home storages (never from a drone)',
     fillShort: 'Short of {0} items, {1} of them in storage',
+    'fillShort.one': 'Short of {0} item, {1} in storage',
     fillDone: 'Your bag holds everything on the list.',
     stored: '{0} in storage',
     storedTip: 'How many your home storages hold. "Fill bag from storage" can take these.',
@@ -176,10 +181,15 @@
     return window.__storagehubWords || ENGLISH;
   }
 
-  // say('held', 3) fills {0} with 3; a key the plugin's words lack falls back to English.
+  // say('held', 3) fills {0} with 3; a key the plugin's words lack falls back to English. A count line
+  // (Texts.PageCounts) takes its count first and picks its form with the Toolkit's text.js.
   function say(key) {
     var args = arguments;
-    var text = words()[key] || ENGLISH[key] || key;
+    var all = words();
+
+    if (all[key + '.one'] !== undefined && window.ExiledText) return window.ExiledText.countNamed.apply(null, [all, key, Number(args[1])].concat(Array.prototype.slice.call(args, 2)));
+
+    var text = all[key] || ENGLISH[key] || key;
 
     return text.replace(/\{(\d)\}/g, function (all, index) { return String(args[Number(index) + 1]); });
   }
@@ -806,7 +816,7 @@
   function renderHeader() {
     var homes = state.data.storages.filter(function (s) { return s.kind !== 'bag'; }).length;
     var subtitles = {
-      items: say('subItems', state.data.items.length, homes),
+      items: say('subItems', state.data.items.length, say('storages', homes)),
       rot: say('subRot', homes),
       keep: say('subKeep')
     };
@@ -1266,7 +1276,7 @@
 
     var places = placesOf(item);
     var kept = keptAmount(item.id);
-    var line = places.length === 1 ? say('totalPlace', item.total) : say('totalPlaces', item.total, places.length);
+    var line = say('totalPlaces', places.length, item.total);
     var head = el('div', 'sh-dhead');
     var titles = el('div', 'sh-main');
     titles.appendChild(el('div', 'sh-dname', item.name));
@@ -1391,7 +1401,7 @@
   // "12 in total, in 2 places" and where they are, for an item's own tip.
   function itemTipBody(item) {
     var places = placesOf(item);
-    var line = places.length === 1 ? say('totalPlace', item.total) : say('totalPlaces', item.total, places.length);
+    var line = say('totalPlaces', places.length, item.total);
 
     return line + '\n' + places.map(function (at) { return storageOf(at[0]).name + ' ' + at[1]; }).join(DOT);
   }
@@ -2764,7 +2774,7 @@
     var scrollTop = ui.list.scrollTop;
     var shown = home.data ? homeStorages() : [];
 
-    ui.sub.textContent = home.data ? say('homeSub', home.data.storages.length) : '';
+    ui.sub.textContent = home.data ? say('storages', home.data.storages.length) : '';
     var counts = home.data ? scopeCounts() : [0, 0];
     Array.prototype.forEach.call(ui.scope.children, function (node, index) {
       node.className = (index === 1) === home.isAllScope ? 'on' : '';

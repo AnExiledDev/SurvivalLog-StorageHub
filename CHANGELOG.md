@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.18
+
+- Made for Survival Log 1.2.24510. Needs Exiled's Toolkit 0.38.0 or newer.
+- The panel and the home list say "1 storage", "1 item" and "1 kind of item" where they said "1 storages", "1 items" and "1 kinds of item".
+
 ## 0.17.17
 
 - Made for Survival Log 1.2.24510. Needs Exiled's Toolkit 0.34.0 or newer.

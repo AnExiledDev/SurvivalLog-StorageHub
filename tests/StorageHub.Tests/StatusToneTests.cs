@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using ExiledToolkit.Kit;
 using StorageHub.Core;
 using Xunit;
 
@@ -42,5 +44,28 @@ public class StatusToneTests
         Assert.Equal("", StatusTone.Of(Texts.NothingToMove.Pick(isChinese)));
         Assert.Equal("", StatusTone.Of(Texts.NothingOnFloor.Pick(isChinese)));
         Assert.Equal("", StatusTone.Of(""));
+    }
+
+    [Fact]
+    public void A_translated_line_keeps_its_tone_and_loses_it_with_the_translation()
+    {
+        try
+        {
+            Translation.Use("ru-RU", new Dictionary<string, TranslatedText>
+            {
+                [Texts.Failed.En] = new("Zzz failed"),
+                [Texts.Moved.Many.En] = new("Zzz moved {0} other", new Dictionary<string, string> { ["few"] = "Zzz moved {0} few", ["other"] = "Zzz moved {0} other" }),
+            });
+
+            Assert.Equal("bad", StatusTone.Of("Zzz failed"));
+            Assert.Equal("ok", StatusTone.Of("Zzz moved 3 few"));
+            Assert.Equal("ok", StatusTone.Of("Zzz moved 8 other"));
+        }
+        finally
+        {
+            Translation.Use("", new Dictionary<string, TranslatedText>());
+        }
+
+        Assert.Equal("", StatusTone.Of("Zzz failed"));
     }
 }

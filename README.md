@@ -28,7 +28,7 @@ Survival Log makes you open storage after storage to find something, and again t
 
 The keep list, drone deliveries, tidying and stack merging each have their own setting, so you can turn off the ones you don't want (see [CONFIG.md](CONFIG.md)). Drone deliveries and tidying on open start off, since they move your things without a click. Turn them on in the config or on the Mod Manager's Mods screen.
 
-The panel, the Mods menu entries and every message follow the game's language: English or Simplified Chinese. Item and storage names are the same ones the game shows.
+The panel, the Mods menu entries and every message follow the game's language: English, Chinese, Korean, Japanese, Russian or French. Korean, Japanese, Russian and French are machine translations and need Exiled's Toolkit 0.47.0 or later. The game has no French pack, so to get French, pick it in the Toolkit's `Language` setting. Item and storage names are the same ones the game shows.
 
 Storage Hub keeps nothing of its own in your save and does not edit game files. If you remove the mod, the items it moved stay where they are.
 
@@ -166,7 +166,7 @@ Before a tidy, partial stacks of the same item are topped up from each other. A 
 
 ## Requirements
 
-- Survival Log 1.2.24510. Built for this version. A game update can break it until the mod is updated.
+- Survival Log 1.2.24806. Built for this version. A game update can break it until the mod is updated.
 - The [BepInEx Pack for Survival Log](https://www.nexusmods.com/survivallog/mods/12), the BepInEx 6 (IL2CPP) build for the game.
 - Optional: [Stacking](https://www.nexusmods.com/survivallog/mods/74). With it, the panel can take part of a stack and "Fill bag from storage" takes just the amount short.
 - Optional: [Info Pack](https://www.nexusmods.com/survivallog/mods/81) 0.8.7 or newer, for its item tooltips in the panel.

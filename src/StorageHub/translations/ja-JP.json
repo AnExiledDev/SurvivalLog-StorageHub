@@ -1,0 +1,940 @@
+{
+  "format": 1,
+  "language": "ja-JP",
+  "name": "日本語",
+  "author": "Exiled",
+  "machine": true,
+  "entries": {
+    "StorageHub.Texts.Source": {
+      "en": "Storage Hub",
+      "zh": "储物中心",
+      "text": "Storage Hub"
+    },
+    "StorageHub.Texts.Failed": {
+      "en": "Something went wrong. See BepInEx/storage-hub.log.",
+      "zh": "出了点问题，详情见 BepInEx/storage-hub.log。",
+      "text": "問題が起きました。BepInEx/storage-hub.logを見てください。"
+    },
+    "StorageHub.Texts.KeepNotRead": {
+      "en": "Could not read the keep list, see BepInEx/storage-hub.log.",
+      "zh": "无法读取「留在背包」清单，详情见 BepInEx/storage-hub.log。",
+      "text": "「残すリスト」を読み込めませんでした。BepInEx/storage-hub.logを見てください。"
+    },
+    "StorageHub.Texts.KeepNotSaved": {
+      "en": "Could not save the keep list, see BepInEx/storage-hub.log.",
+      "zh": "无法保存「留在背包」清单，详情见 BepInEx/storage-hub.log。",
+      "text": "「残すリスト」を保存できませんでした。BepInEx/storage-hub.logを見てください。"
+    },
+    "StorageHub.Texts.NothingPutAway": {
+      "en": "Nothing was put away.",
+      "zh": "没有收纳任何物品。",
+      "text": "何もしまいませんでした。"
+    },
+    "StorageHub.Texts.NotAvailable": {
+      "en": "Not available right now: {0}",
+      "zh": "暂时无法使用：{0}",
+      "text": "今は使えません：{0}"
+    },
+    "StorageHub.Texts.NoItemData": {
+      "en": "load a save first",
+      "zh": "请先载入存档",
+      "text": "先にセーブデータを読み込んでください"
+    },
+    "StorageHub.Texts.NoWorld": {
+      "en": "the game world is not loaded",
+      "zh": "游戏世界还没有载入",
+      "text": "ゲームの世界が読み込まれていません"
+    },
+    "StorageHub.Texts.NoBag": {
+      "en": "No bag found.",
+      "zh": "找不到背包。",
+      "text": "バッグが見つかりません。"
+    },
+    "StorageHub.Texts.OffKeepList": {
+      "en": "{0} is off the keep list.",
+      "zh": "{0}已移出「留在背包」清单。",
+      "text": "{0}を「残すリスト」から外しました。"
+    },
+    "StorageHub.Texts.KeepingNone": {
+      "en": "Keeping no {0} in your bag for now.",
+      "zh": "暂时不在背包里留{0}。",
+      "text": "今は{0}をバッグに残しません。"
+    },
+    "StorageHub.Texts.Keeping": {
+      "en": "Keeping {0} {1} in your bag.",
+      "zh": "背包里会留 {0} 个{1}。",
+      "text": "バッグに{1}を{0}個残します。"
+    },
+    "StorageHub.Texts.NothingOnFloor": {
+      "en": "Nothing on the floor at home.",
+      "zh": "家里地面上没有物品。",
+      "text": "家の床には何もありません。"
+    },
+    "StorageHub.Texts.NothingToMove": {
+      "en": "Nothing to move.",
+      "zh": "没有需要移动的物品。",
+      "text": "移動する物がありません。"
+    },
+    "StorageHub.Texts.NoBasket": {
+      "en": "The basket is not at home.",
+      "zh": "篮子不在家。",
+      "text": "かごが家にありません。"
+    },
+    "StorageHub.Texts.BasketEmpty": {
+      "en": "The basket is empty.",
+      "zh": "篮子是空的。",
+      "text": "かごは空です。"
+    },
+    "StorageHub.Texts.Moved.One": {
+      "en": "Moved 1 stack.",
+      "zh": "移动了 1 堆。",
+      "text": "1スタックを移動しました。"
+    },
+    "StorageHub.Texts.Moved.Many": {
+      "en": "Moved {0} stacks.",
+      "zh": "移动了 {0} 堆。",
+      "text": "{0}スタックを移動しました。",
+      "counts": {
+        "other": "{0}スタックを移動しました。"
+      }
+    },
+    "StorageHub.Texts.Nowhere": {
+      "en": "{0} had nowhere to go: {1}.",
+      "zh": "{0} 堆无处可放：{1}。",
+      "text": "{0}スタックはしまう場所がありませんでした：{1}。"
+    },
+    "StorageHub.Texts.Took": {
+      "en": "Took {0} into your bag.",
+      "zh": "已收进背包：{0}。",
+      "text": "バッグに入れました：{0}。"
+    },
+    "StorageHub.Texts.NoneStored": {
+      "en": "None in storage: {0}.",
+      "zh": "储物家具里没有：{0}。",
+      "text": "収納にありません：{0}。"
+    },
+    "StorageHub.Texts.KeepFilled": {
+      "en": "Your bag already holds everything on the keep list.",
+      "zh": "背包里已经有「留在背包」清单上的全部物品。",
+      "text": "「残すリスト」の物はもうすべてバッグにあります。"
+    },
+    "StorageHub.Texts.KeptInBag": {
+      "en": "Kept in your bag: {0}.",
+      "zh": "留在背包里：{0}。",
+      "text": "バッグに残しました：{0}。"
+    },
+    "StorageHub.Texts.ListMore": {
+      "en": "{0} and {1} more",
+      "zh": "{0}，另外还有 {1} 项",
+      "text": "{0}ほか{1}件"
+    },
+    "StorageHub.Texts.Units": {
+      "en": "{0} {1}",
+      "zh": "{1} ×{0}",
+      "text": "{0}{1}"
+    },
+    "StorageHub.Texts.UnitsTo": {
+      "en": "{0} {1} to {2}",
+      "zh": "{1} ×{0} 放进{2}",
+      "text": "{2}に{1}を{0}個"
+    },
+    "StorageHub.Texts.UnitsIn": {
+      "en": "{0} {1} in {2}",
+      "zh": "{1} ×{0} 在{2}",
+      "text": "{2}に{1}が{0}個"
+    },
+    "StorageHub.Texts.DeliveryNothing": {
+      "en": "Drone delivery: nothing new arrived.",
+      "zh": "无人机送货：没有新到的物资。",
+      "text": "ドローン配達：新しく届いた物はありません。"
+    },
+    "StorageHub.Texts.DeliveryNoTaker": {
+      "en": "Drone delivery: no storage takes any of it.",
+      "zh": "无人机送货：没有储物家具接收这些物资。",
+      "text": "ドローン配達：受け入れる収納がありません。"
+    },
+    "StorageHub.Texts.DeliveryMoved": {
+      "en": "Drone delivery: {0}.",
+      "zh": "无人机送货：{0}。",
+      "text": "ドローン配達：{0}。"
+    },
+    "StorageHub.Texts.DeliveryUnread": {
+      "en": "Drone delivery: your storages could not be read, so everything stayed where it landed.",
+      "zh": "无人机送货：无法读取储物家具，所以所有物资都留在原地。",
+      "text": "ドローン配達：収納を読み込めなかったので、すべて届いた場所に残しました。"
+    },
+    "StorageHub.Texts.StayedIn": {
+      "en": "Stayed in {0}: {1}.",
+      "zh": "留在{0}：{1}。",
+      "text": "{0}に残った物：{1}。"
+    },
+    "StorageHub.Texts.Stayed": {
+      "en": "Stayed: {0}.",
+      "zh": "留下：{0}。",
+      "text": "残った物：{0}。"
+    },
+    "StorageHub.Texts.Floor": {
+      "en": "Floor",
+      "zh": "地面",
+      "text": "床"
+    },
+    "StorageHub.Texts.Bag": {
+      "en": "Bag",
+      "zh": "背包",
+      "text": "バッグ"
+    },
+    "StorageHub.Texts.WorkbenchDrawer": {
+      "en": "Workbench drawer",
+      "zh": "工作台抽屉",
+      "text": "作業台の引き出し"
+    },
+    "StorageHub.Texts.DroneHub": {
+      "en": "Drone hub",
+      "zh": "无人机中控台",
+      "text": "ドローンハブ"
+    },
+    "StorageHub.Texts.Drone": {
+      "en": "Drone",
+      "zh": "无人机",
+      "text": "ドローン"
+    },
+    "StorageHub.Texts.UnnamedItem": {
+      "en": "Item {0}",
+      "zh": "物品 {0}",
+      "text": "アイテム{0}"
+    },
+    "StorageHub.Texts.UnnamedStorage": {
+      "en": "Storage {0}",
+      "zh": "储物家具 {0}",
+      "text": "収納{0}"
+    },
+    "StorageHub.Texts.Spoiled": {
+      "en": "spoiled",
+      "zh": "已腐败",
+      "text": "傷んでいる"
+    },
+    "StorageHub.Texts.UnderAnHour": {
+      "en": "under 1h",
+      "zh": "不到 1 小时",
+      "text": "1時間未満"
+    },
+    "StorageHub.Texts.HoursLeft": {
+      "en": "{0}h",
+      "zh": "{0} 小时",
+      "text": "{0}時間"
+    },
+    "StorageHub.Texts.DaysLeft": {
+      "en": "{0}d {1}h",
+      "zh": "{0} 天 {1} 小时",
+      "text": "{0}日{1}時間"
+    },
+    "StorageHub.Texts.Page.search": {
+      "en": "Search items...",
+      "zh": "搜索物品…",
+      "text": "アイテムを検索..."
+    },
+    "StorageHub.Texts.Page.searchKeep": {
+      "en": "Search every item to add it to the keep list...",
+      "zh": "搜索任意物品，加入「留在背包」清单…",
+      "text": "全アイテムから検索して「残すリスト」に追加..."
+    },
+    "StorageHub.Texts.Page.rotView": {
+      "en": "Rotting soon",
+      "zh": "即将腐败",
+      "text": "もうすぐ腐る"
+    },
+    "StorageHub.Texts.Page.rotTip": {
+      "en": "Food in your bag, your storages and on the floor at home, soonest to spoil first",
+      "zh": "背包、储物家具和家里地面上的食物，最快腐败的排在前面",
+      "text": "バッグ、収納、家の床にある食べ物。早く傷む順"
+    },
+    "StorageHub.Texts.Page.keepView": {
+      "en": "Keep in bag",
+      "zh": "留在背包",
+      "text": "バッグに残す"
+    },
+    "StorageHub.Texts.Page.keepTip": {
+      "en": "Items that stay in your bag when you put your bag away, and how many of each",
+      "zh": "收纳背包时总会留在背包里的物品，以及每种留多少",
+      "text": "バッグを片付けてもバッグに残るアイテムと、それぞれの数"
+    },
+    "StorageHub.Texts.Page.putAwayBag": {
+      "en": "Put each item in your bag into the storages tagged for it",
+      "zh": "把背包里的每件物品放进标签对应的储物家具",
+      "text": "バッグの中のアイテムを、それぞれタグの合う収納にしまいます"
+    },
+    "StorageHub.Texts.Page.putAwayFloor": {
+      "en": "Put each item on the floor at home into the storages tagged for it, and the rest into your bag",
+      "zh": "把家里地面上的每件物品放进标签对应的储物家具，其余的放进背包",
+      "text": "家の床にあるアイテムを、それぞれタグの合う収納にしまい、残りはバッグに入れます"
+    },
+    "StorageHub.Texts.Page.closeKeys": {
+      "en": "{0} / Esc to close",
+      "zh": "按 {0} / Esc 关闭",
+      "text": "{0} / Escで閉じる"
+    },
+    "StorageHub.Texts.Page.escClose": {
+      "en": "Esc to close",
+      "zh": "按 Esc 关闭",
+      "text": "Escで閉じる"
+    },
+    "StorageHub.Texts.Page.subKeep": {
+      "en": "Putting your bag away leaves these in your bag",
+      "zh": "收纳背包时，这些物品会留在背包里",
+      "text": "バッグを片付けても、これらはバッグに残ります"
+    },
+    "StorageHub.Texts.Page.noMatch": {
+      "en": "Nothing matches that search.",
+      "zh": "没有符合搜索的物品。",
+      "text": "検索に合う物がありません。"
+    },
+    "StorageHub.Texts.Page.noItems": {
+      "en": "No items found.",
+      "zh": "没有找到物品。",
+      "text": "アイテムが見つかりません。"
+    },
+    "StorageHub.Texts.Page.keep": {
+      "en": "Keep",
+      "zh": "留",
+      "text": "残す"
+    },
+    "StorageHub.Texts.Page.keepN": {
+      "en": "Keep {0}",
+      "zh": "留 {0}",
+      "text": "{0}を残す"
+    },
+    "StorageHub.Texts.Page.keepOnTip": {
+      "en": "On the keep list. Click to open the list and change the amount.",
+      "zh": "已在「留在背包」清单里。点击打开清单修改数量。",
+      "text": "「残すリスト」に入っています。クリックするとリストを開いて数を変えられます。"
+    },
+    "StorageHub.Texts.Page.keepAddTip": {
+      "en": "Add to the keep list. Putting your bag away will then leave it in your bag.",
+      "zh": "加入「留在背包」清单。之后收纳背包时会把它留在背包里。",
+      "text": "「残すリスト」に追加します。バッグを片付けてもバッグに残るようになります。"
+    },
+    "StorageHub.Texts.Page.keepOff": {
+      "en": "The keep list is turned off in the settings (Enabled under Keep), so putting your bag away moves everything.",
+      "zh": "「留在背包」清单已在设置中关闭（Keep 下的 Enabled），所以收纳背包会移走所有物品。",
+      "text": "「残すリスト」は設定でオフになっています(KeepのEnabled)。バッグを片付けるとすべて移動します。"
+    },
+    "StorageHub.Texts.Page.keepEmpty": {
+      "en": "Nothing on the keep list yet. Find an item on the right, or press the bell on an item in the Items list.",
+      "zh": "「留在背包」清单还是空的。在右边找到物品，或在「物品」列表里点物品的铃铛。",
+      "text": "「残すリスト」はまだ空です。右側でアイテムを探すか、「アイテム」の一覧でアイテムのベルを押してください。"
+    },
+    "StorageHub.Texts.Page.keepRemoveTip": {
+      "en": "Remove from the keep list",
+      "zh": "移出「留在背包」清单",
+      "text": "「残すリスト」から外す"
+    },
+    "StorageHub.Texts.Page.heldNone": {
+      "en": "{0} in your bag, none kept",
+      "zh": "背包里有 {0} 个，不保留",
+      "text": "バッグに{0}個、残さない"
+    },
+    "StorageHub.Texts.Page.held": {
+      "en": "{0} in your bag",
+      "zh": "背包里有 {0} 个",
+      "text": "バッグに{0}個"
+    },
+    "StorageHub.Texts.Page.heldShort": {
+      "en": "{0} in your bag, {1} short",
+      "zh": "背包里有 {0} 个，还差 {1} 个",
+      "text": "バッグに{0}個、{1}個不足"
+    },
+    "StorageHub.Texts.Page.keepLess": {
+      "en": "Keep one fewer",
+      "zh": "少留一个",
+      "text": "残す数を1つ減らす"
+    },
+    "StorageHub.Texts.Page.keepMore": {
+      "en": "Keep one more",
+      "zh": "多留一个",
+      "text": "残す数を1つ増やす"
+    },
+    "StorageHub.Texts.Page.keepAmountTip": {
+      "en": "How many to keep in your bag",
+      "zh": "在背包里留多少",
+      "text": "バッグに残す数"
+    },
+    "StorageHub.Texts.Page.keepAddTitle": {
+      "en": "Add to the keep list",
+      "zh": "加入「留在背包」清单",
+      "text": "「残すリスト」に追加"
+    },
+    "StorageHub.Texts.Page.noName": {
+      "en": "No item has that name.",
+      "zh": "没有叫这个名字的物品。",
+      "text": "その名前のアイテムはありません。"
+    },
+    "StorageHub.Texts.Page.bagEmpty": {
+      "en": "Your bag is empty. Type a name above to find any item.",
+      "zh": "背包是空的。在上方输入名称可以查找任意物品。",
+      "text": "バッグは空です。上に名前を入力すると、どのアイテムでも探せます。"
+    },
+    "StorageHub.Texts.Page.moreResults": {
+      "en": "{0} more. Type more of the name to narrow it down.",
+      "zh": "还有 {0} 个。多输入一些名称可以缩小范围。",
+      "text": "ほかに{0}個あります。名前をもう少し入力すると絞り込めます。"
+    },
+    "StorageHub.Texts.Page.hintBag": {
+      "en": "These are in your bag now. Type a name above to search every item in the game.",
+      "zh": "这些是背包里现有的物品。在上方输入名称可以搜索游戏里的所有物品。",
+      "text": "今バッグにあるアイテムです。上に名前を入力すると、ゲームの全アイテムから検索できます。"
+    },
+    "StorageHub.Texts.Page.hintAll": {
+      "en": "Every item in the game",
+      "zh": "游戏里的所有物品",
+      "text": "ゲームの全アイテム"
+    },
+    "StorageHub.Texts.Page.hintLoading": {
+      "en": "Items you own (the full item list is still loading)",
+      "zh": "你拥有的物品（完整物品列表还在载入）",
+      "text": "持っているアイテム(全アイテムの一覧を読み込み中)"
+    },
+    "StorageHub.Texts.Page.inBag": {
+      "en": "{0} in bag",
+      "zh": "背包 {0}",
+      "text": "バッグ {0}"
+    },
+    "StorageHub.Texts.Page.keeping": {
+      "en": "Keeping {0}",
+      "zh": "留 {0}",
+      "text": "{0}個残す"
+    },
+    "StorageHub.Texts.Page.addKeep": {
+      "en": "+ Keep",
+      "zh": "+ 留",
+      "text": "+ 残す"
+    },
+    "StorageHub.Texts.Page.addKeepTip": {
+      "en": "Add to the keep list and keep {0} in your bag",
+      "zh": "加入「留在背包」清单，在背包里留 {0} 个",
+      "text": "「残すリスト」に追加して、バッグに{0}個残します"
+    },
+    "StorageHub.Texts.Page.nothingSpoils": {
+      "en": "Nothing here spoils.",
+      "zh": "这里没有会腐败的东西。",
+      "text": "ここに傷む物はありません。"
+    },
+    "StorageHub.Texts.Page.floorOnlyTip": {
+      "en": "This is only on the floor. \"Put floor away\" picks it up.",
+      "zh": "只在地面上。「收纳地面物品」会把它收起来。",
+      "text": "床にしかありません。「床を片付ける」で拾えます。"
+    },
+    "StorageHub.Texts.Page.pickItem": {
+      "en": "Pick an item on the left.",
+      "zh": "在左边选一个物品。",
+      "text": "左側でアイテムを選んでください。"
+    },
+    "StorageHub.Texts.Page.itemsView": {
+      "en": "Items",
+      "zh": "物品",
+      "text": "アイテム"
+    },
+    "StorageHub.Texts.Page.goBag": {
+      "en": "Put bag away",
+      "zh": "收纳背包",
+      "text": "バッグを片付ける"
+    },
+    "StorageHub.Texts.Page.goFloor": {
+      "en": "Put floor away",
+      "zh": "收纳地面物品",
+      "text": "床を片付ける"
+    },
+    "StorageHub.Texts.Page.allPlaces": {
+      "en": "All places",
+      "zh": "所有地方",
+      "text": "すべての場所"
+    },
+    "StorageHub.Texts.Page.placeTip": {
+      "en": "Show only the items in one place",
+      "zh": "只显示某个地方的物品",
+      "text": "1つの場所のアイテムだけを表示"
+    },
+    "StorageHub.Texts.Page.keepingBag": {
+      "en": "keeping {0} in your bag",
+      "zh": "背包里留 {0} 个",
+      "text": "バッグに{0}個残す"
+    },
+    "StorageHub.Texts.Page.whereIs": {
+      "en": "Where it is",
+      "zh": "存放位置",
+      "text": "ある場所"
+    },
+    "StorageHub.Texts.Page.rotSpoiled": {
+      "en": "Spoiled",
+      "zh": "已腐败",
+      "text": "傷んだ物"
+    },
+    "StorageHub.Texts.Page.rotDay": {
+      "en": "Under a day",
+      "zh": "不到一天",
+      "text": "1日未満"
+    },
+    "StorageHub.Texts.Page.rotWeek": {
+      "en": "This week",
+      "zh": "一周内",
+      "text": "1週間以内"
+    },
+    "StorageHub.Texts.Page.rotLater": {
+      "en": "Later",
+      "zh": "更久以后",
+      "text": "それ以降"
+    },
+    "StorageHub.Texts.Page.takeAll": {
+      "en": "Take all into bag",
+      "zh": "全部收进背包",
+      "text": "すべてバッグへ"
+    },
+    "StorageHub.Texts.Page.putAwayTag": {
+      "en": "Put away by tag",
+      "zh": "按标签收纳",
+      "text": "タグでしまう"
+    },
+    "StorageHub.Texts.Page.putAway": {
+      "en": "Put away",
+      "zh": "收纳",
+      "text": "しまう"
+    },
+    "StorageHub.Texts.Page.take": {
+      "en": "Take",
+      "zh": "取出",
+      "text": "取り出す"
+    },
+    "StorageHub.Texts.Page.kindStorage": {
+      "en": "Storage",
+      "zh": "储物家具",
+      "text": "収納"
+    },
+    "StorageHub.Texts.Page.kindDrawer": {
+      "en": "Drawer",
+      "zh": "抽屉",
+      "text": "引き出し"
+    },
+    "StorageHub.Texts.Page.kindBasket": {
+      "en": "Basket",
+      "zh": "篮子",
+      "text": "かご"
+    },
+    "StorageHub.Texts.Page.menuHomeTip": {
+      "en": "Search the storages at home and take items from them",
+      "zh": "搜索家中的储物家具并从中取出物品",
+      "text": "家の収納を検索して、アイテムを取り出します"
+    },
+    "StorageHub.Texts.Page.homeTab": {
+      "en": "Home",
+      "zh": "家中",
+      "text": "家"
+    },
+    "StorageHub.Texts.Page.homeTitle": {
+      "en": "Home storage",
+      "zh": "家中储物",
+      "text": "家の収納"
+    },
+    "StorageHub.Texts.Page.homeSearch": {
+      "en": "Search every storage...",
+      "zh": "搜索所有储物家具…",
+      "text": "すべての収納を検索..."
+    },
+    "StorageHub.Texts.Page.scopeCooking": {
+      "en": "For cooking",
+      "zh": "烹饪可用",
+      "text": "料理用"
+    },
+    "StorageHub.Texts.Page.scopeRatCage": {
+      "en": "For the rat cage",
+      "zh": "鼠笼可用",
+      "text": "ネズミのケージ用"
+    },
+    "StorageHub.Texts.Page.scopeBrew": {
+      "en": "For brewing",
+      "zh": "酿造可用",
+      "text": "醸造用"
+    },
+    "StorageHub.Texts.Page.scopeDye": {
+      "en": "For dyeing",
+      "zh": "染色可用",
+      "text": "染色用"
+    },
+    "StorageHub.Texts.Page.scopeShredder": {
+      "en": "For the shredder",
+      "zh": "粉碎机可用",
+      "text": "シュレッダー用"
+    },
+    "StorageHub.Texts.Page.scopeCompressor": {
+      "en": "For the ration press",
+      "zh": "口粮压制机可用",
+      "text": "レーションプレス用"
+    },
+    "StorageHub.Texts.Page.scopeTrade": {
+      "en": "For trading",
+      "zh": "可交易",
+      "text": "取引用"
+    },
+    "StorageHub.Texts.Page.scopeWorkbench": {
+      "en": "For the workbench",
+      "zh": "工作台可用",
+      "text": "作業台用"
+    },
+    "StorageHub.Texts.Page.scopeBasket": {
+      "en": "For the basket",
+      "zh": "可放进篮子",
+      "text": "かご用"
+    },
+    "StorageHub.Texts.Page.scopeStorage": {
+      "en": "For this storage",
+      "zh": "可放进这里",
+      "text": "この収納用"
+    },
+    "StorageHub.Texts.Page.scopeAll": {
+      "en": "Everything",
+      "zh": "全部",
+      "text": "すべて"
+    },
+    "StorageHub.Texts.Page.homeOpen": {
+      "en": "Open",
+      "zh": "打开",
+      "text": "開く"
+    },
+    "StorageHub.Texts.Page.homeClose": {
+      "en": "Close",
+      "zh": "关闭",
+      "text": "閉じる"
+    },
+    "StorageHub.Texts.Page.homeUsable": {
+      "en": "{0} usable",
+      "zh": "可用 {0}",
+      "text": "使える物 {0}"
+    },
+    "StorageHub.Texts.Page.tagUse": {
+      "en": "Use",
+      "zh": "使用",
+      "text": "使う"
+    },
+    "StorageHub.Texts.Page.tagBag": {
+      "en": "To bag",
+      "zh": "放进背包",
+      "text": "バッグへ"
+    },
+    "StorageHub.Texts.Page.tagWish": {
+      "en": "Wanted",
+      "zh": "她想要",
+      "text": "欲しい物"
+    },
+    "StorageHub.Texts.Page.hintStation": {
+      "en": "Items marked \"Use\" go into the station. Items marked \"To bag\" go into your bag.",
+      "zh": "标着「使用」的物品放进这里，标着「放进背包」的放进背包。",
+      "text": "「使う」の付いたアイテムは設備に入ります。「バッグへ」の付いたアイテムはバッグに入ります。"
+    },
+    "StorageHub.Texts.Page.hintBasket": {
+      "en": "Items marked \"Use\" or \"Wanted\" go into the basket. \"Wanted\" is what the neighbor wants right now. Items marked \"To bag\" go into your bag.",
+      "zh": "标着「使用」或「她想要」的物品放进篮子，「她想要」是邻居现在想要的。标着「放进背包」的放进背包。",
+      "text": "「使う」か「欲しい物」の付いたアイテムはかごに入ります。「欲しい物」は隣人が今欲しがっている物です。「バッグへ」の付いたアイテムはバッグに入ります。"
+    },
+    "StorageHub.Texts.Page.hintStorage": {
+      "en": "Click an item to put it in the open storage. The open storage also has its own tab next to Home.",
+      "zh": "点击物品直接放进打开的储物家具。打开的储物家具在「家中」旁边也有自己的标签。",
+      "text": "アイテムをクリックすると、開いている収納に入ります。開いている収納には、「家」の隣に専用のタブもあります。"
+    },
+    "StorageHub.Texts.Page.hintInv": {
+      "en": "Click an item to take it into your bag, or press \"Open\" to show a storage beside your bag.",
+      "zh": "点击物品收进背包，或点「打开」把储物家具显示在背包旁边。",
+      "text": "アイテムをクリックするとバッグに入ります。「開く」を押すと、収納をバッグの横に表示します。"
+    },
+    "StorageHub.Texts.Page.homeNoMatch": {
+      "en": "Nothing in your storages matches that search.",
+      "zh": "储物家具里没有符合搜索的物品。",
+      "text": "収納の中に、検索に合う物がありません。"
+    },
+    "StorageHub.Texts.Page.homeNone": {
+      "en": "No storage holds anything for this station.",
+      "zh": "没有储物家具放着这里能用的物品。",
+      "text": "この設備で使える物が入った収納はありません。"
+    },
+    "StorageHub.Texts.Page.homeEmpty": {
+      "en": "Your home storages are empty.",
+      "zh": "家中储物家具都是空的。",
+      "text": "家の収納は空です。"
+    },
+    "StorageHub.Texts.Page.homeLoading": {
+      "en": "Reading your storages...",
+      "zh": "正在读取储物家具…",
+      "text": "収納を読み込み中..."
+    },
+    "StorageHub.Texts.Page.hudTip": {
+      "en": "Search every storage at home, take items out, and keep what you need in your bag",
+      "zh": "搜索家中所有储物家具，取出物品，并把需要的东西留在背包里",
+      "text": "家のすべての収納を検索し、アイテムを取り出し、必要な物をバッグに残します"
+    },
+    "StorageHub.Texts.Page.itemsTip": {
+      "en": "Everything in your bag and your home storages",
+      "zh": "背包和家中储物家具里的所有物品",
+      "text": "バッグと家の収納にあるすべての物"
+    },
+    "StorageHub.Texts.Page.closeTip": {
+      "en": "Close the panel",
+      "zh": "关闭面板",
+      "text": "パネルを閉じる"
+    },
+    "StorageHub.Texts.Page.takeAllTip": {
+      "en": "Take all of this item from every storage into your bag",
+      "zh": "把所有储物家具里的这种物品全部收进背包",
+      "text": "すべての収納から、このアイテムを全部バッグに入れます"
+    },
+    "StorageHub.Texts.Page.putAwayTagTip": {
+      "en": "Put this item from your bag into the storages tagged for it",
+      "zh": "把背包里的这种物品放进标签对应的储物家具",
+      "text": "バッグにあるこのアイテムを、タグの合う収納にしまいます"
+    },
+    "StorageHub.Texts.Page.takeN": {
+      "en": "Take {0}",
+      "zh": "取出 {0}",
+      "text": "{0}個取り出す"
+    },
+    "StorageHub.Texts.Page.takeSomeTip": {
+      "en": "Take {0} from {1} into your bag",
+      "zh": "从{1}取出 {0} 个收进背包",
+      "text": "{1}から{0}個取り出してバッグに入れます"
+    },
+    "StorageHub.Texts.Page.takeHere": {
+      "en": "Take all",
+      "zh": "全部取出",
+      "text": "すべて取り出す"
+    },
+    "StorageHub.Texts.Page.takeHereTip": {
+      "en": "Take all of this item from {0} into your bag",
+      "zh": "把{0}里的这种物品全部收进背包",
+      "text": "{0}からこのアイテムを全部取り出してバッグに入れます"
+    },
+    "StorageHub.Texts.Page.amountTip": {
+      "en": "Drag to pick how many to take",
+      "zh": "拖动选择取出多少",
+      "text": "ドラッグして取り出す数を選びます"
+    },
+    "StorageHub.Texts.Page.noSplit": {
+      "en": "Taking part of a stack needs the Stacking mod, so you can only take all of it from each place.",
+      "zh": "取出一堆中的一部分需要 Stacking 模组，所以每处只能全部取出。",
+      "text": "スタックの一部だけを取り出すにはStackingのMODが必要です。そのため、それぞれの場所から全部取り出すことしかできません。"
+    },
+    "StorageHub.Texts.Page.fill": {
+      "en": "Fill bag from storage",
+      "zh": "从储物家具补满背包",
+      "text": "収納からバッグに補充"
+    },
+    "StorageHub.Texts.Page.fillTip": {
+      "en": "Take what your bag is short of from your home storages (never from a drone)",
+      "zh": "从家中储物家具取出背包还缺的物品（不会从无人机取）",
+      "text": "バッグに足りない物を家の収納から取り出します(ドローンからは取り出しません)"
+    },
+    "StorageHub.Texts.Page.fillDone": {
+      "en": "Your bag holds everything on the list.",
+      "zh": "背包里已有清单上的全部物品。",
+      "text": "リストの物はすべてバッグにあります。"
+    },
+    "StorageHub.Texts.Page.stored": {
+      "en": "{0} in storage",
+      "zh": "储物 {0}",
+      "text": "収納 {0}"
+    },
+    "StorageHub.Texts.Page.storedTip": {
+      "en": "How many your home storages hold. \"Fill bag from storage\" can take these.",
+      "zh": "家中储物家具里有多少。「从储物家具补满背包」可以取用这些。",
+      "text": "家の収納にある数です。「収納からバッグに補充」で取り出せます。"
+    },
+    "StorageHub.Texts.Page.storedNone": {
+      "en": "None in storage",
+      "zh": "储物家具里没有",
+      "text": "収納になし"
+    },
+    "StorageHub.Texts.Page.storedNoneTip": {
+      "en": "None of your home storages hold any, so \"Fill bag from storage\" cannot bring it.",
+      "zh": "家中储物家具里一个都没有，「从储物家具补满背包」补不上。",
+      "text": "家の収納に1つもないので、「収納からバッグに補充」では持ってこられません。"
+    },
+    "StorageHub.Texts.Page.homeOpenTip": {
+      "en": "Show this storage beside your bag",
+      "zh": "把这个储物家具显示在背包旁边",
+      "text": "この収納をバッグの横に表示"
+    },
+    "StorageHub.Texts.Page.homeTabTip": {
+      "en": "Show the tab for this storage",
+      "zh": "显示这个储物家具的标签页",
+      "text": "この収納のタブを表示"
+    },
+    "StorageHub.Texts.Page.homeCloseTip": {
+      "en": "Close this storage",
+      "zh": "关闭这个储物家具",
+      "text": "この収納を閉じる"
+    },
+    "StorageHub.Texts.Page.homeShutTip": {
+      "en": "Close the home storage list",
+      "zh": "关闭家中储物列表",
+      "text": "家の収納の一覧を閉じる"
+    },
+    "StorageHub.Texts.Page.scopeUsableTip": {
+      "en": "Show only what this station can use",
+      "zh": "只显示这里能用的物品",
+      "text": "この設備で使える物だけを表示"
+    },
+    "StorageHub.Texts.Page.scopeAllTip": {
+      "en": "Show everything in your storages",
+      "zh": "显示储物家具里的所有物品",
+      "text": "収納にある物をすべて表示"
+    },
+    "StorageHub.Texts.Page.homeItemTip": {
+      "en": "{0} in {1}",
+      "zh": "{1}里有 {0} 个",
+      "text": "{1}に{0}個"
+    },
+    "StorageHub.Texts.PageCounts.storages.One": {
+      "en": "{0} storage",
+      "zh": "{0} 个储物家具",
+      "text": "収納{0}か所"
+    },
+    "StorageHub.Texts.PageCounts.storages.Many": {
+      "en": "{0} storages",
+      "zh": "{0} 个储物家具",
+      "text": "収納{0}か所",
+      "counts": {
+        "other": "収納{0}か所"
+      }
+    },
+    "StorageHub.Texts.PageCounts.subItems.One": {
+      "en": "{0} kind of item across {1} and your bag",
+      "zh": "{1}和背包里共有 {0} 种物品",
+      "text": "{1}とバッグに{0}種類のアイテム"
+    },
+    "StorageHub.Texts.PageCounts.subItems.Many": {
+      "en": "{0} kinds of item across {1} and your bag",
+      "zh": "{1}和背包里共有 {0} 种物品",
+      "text": "{1}とバッグに{0}種類のアイテム",
+      "counts": {
+        "other": "{1}とバッグに{0}種類のアイテム"
+      }
+    },
+    "StorageHub.Texts.PageCounts.subRot.One": {
+      "en": "Food that spoils, soonest first, across {0} storage, your bag and the floor at home",
+      "zh": "{0} 个储物家具、背包和家里地面上会腐败的食物，最快腐败的排在前面",
+      "text": "収納{0}か所、バッグ、家の床にある傷む食べ物。早く傷む順"
+    },
+    "StorageHub.Texts.PageCounts.subRot.Many": {
+      "en": "Food that spoils, soonest first, across {0} storages, your bag and the floor at home",
+      "zh": "{0} 个储物家具、背包和家里地面上会腐败的食物，最快腐败的排在前面",
+      "text": "収納{0}か所、バッグ、家の床にある傷む食べ物。早く傷む順",
+      "counts": {
+        "other": "収納{0}か所、バッグ、家の床にある傷む食べ物。早く傷む順"
+      }
+    },
+    "StorageHub.Texts.PageCounts.totalPlaces.One": {
+      "en": "{1} in total, in one place",
+      "zh": "共 {1} 个，都在一处",
+      "text": "合計{1}個、1か所"
+    },
+    "StorageHub.Texts.PageCounts.totalPlaces.Many": {
+      "en": "{1} in total, in {0} places",
+      "zh": "共 {1} 个，分布在 {0} 处",
+      "text": "合計{1}個、{0}か所",
+      "counts": {
+        "other": "合計{1}個、{0}か所"
+      }
+    },
+    "StorageHub.Texts.PageCounts.homeItems.One": {
+      "en": "{0} item",
+      "zh": "{0} 种物品",
+      "text": "アイテム{0}個"
+    },
+    "StorageHub.Texts.PageCounts.homeItems.Many": {
+      "en": "{0} items",
+      "zh": "{0} 种物品",
+      "text": "アイテム{0}個",
+      "counts": {
+        "other": "アイテム{0}個"
+      }
+    },
+    "StorageHub.Texts.PageCounts.fillShort.One": {
+      "en": "Short of {0} item, {1} in storage",
+      "zh": "缺 {0} 种，可从储物家具补 {1} 种",
+      "text": "{0}種類が不足、うち{1}種類は収納にあり"
+    },
+    "StorageHub.Texts.PageCounts.fillShort.Many": {
+      "en": "Short of {0} items, {1} of them in storage",
+      "zh": "缺 {0} 种，可从储物家具补 {1} 种",
+      "text": "{0}種類が不足、うち{1}種類は収納にあり",
+      "counts": {
+        "other": "{0}種類が不足、うち{1}種類は収納にあり"
+      }
+    },
+    "StorageHub.about.Name": {
+      "en": "Storage Hub",
+      "zh": "储物中心",
+      "text": "Storage Hub"
+    },
+    "StorageHub.about.Description": {
+      "en": "One searchable list of everything in your bag and your storages at home, opened from a button in the HUD. Put your bag away in one click, with each item going to the storage tagged for it. You can also keep the items you pick in your bag, see which food rots first, tidy your storages and have drone deliveries put themselves away.",
+      "zh": "一个可搜索的列表，列出背包和家里储物家具里的所有物品，用 HUD 里的按钮打开。一键收纳背包，每件物品都会放进标签对应的储物家具。还可以把选定的物品留在背包里，查看哪些食物最快腐败，整理储物家具，并让无人机送回的物资自动收纳。",
+      "text": "バッグと家の収納にあるすべての物を、検索できる1つの一覧にまとめます。HUDのボタンで開きます。ワンクリックでバッグを片付けると、アイテムがそれぞれタグの合う収納に入ります。選んだアイテムをバッグに残す、先に傷む食べ物を確認する、収納を整理する、ドローンの配達を自動でしまうこともできます。"
+    },
+    "StorageHub.config.Delivery.AutoPutAway": {
+      "en": "When a drone comes home, put what it brought into the storages tagged for it, the same way the \"Put bag away\" button does. Anything no storage takes stays where the game put it. The delivery also counts as retrieving the supplies, so events that ask you to trade with a drone and retrieve the supplies can finish. With this off, those events can't finish when the drone hub unloads the drone for you. Default: off, since it moves your things without a click.",
+      "zh": "无人机回家时，把它带回的物资按标签放进对应的储物家具，和面板上「收纳背包」按钮的做法一样。没有储物家具接收的物品留在游戏原本放的地方。这次送货也算作取回物资，所以要求你与无人机交易并取回物资的事件可以完成。关闭后，如果无人机中控台替你卸货，这类事件就无法完成。默认关闭，因为它会在你没有点击时移动你的物品。",
+      "text": "ドローンが家に戻ると、持ち帰った物をタグの合う収納にしまいます。「バッグを片付ける」ボタンと同じ方法です。どの収納にも入らない物は、ゲームが置いた場所に残ります。この配達は物資の回収としても数えられるので、ドローンと取引して物資を回収するイベントを完了できます。オフの場合、ドローンハブが代わりに荷物を降ろすと、そのようなイベントは完了できません。クリックなしで物を動かすため、初期値はオフです。"
+    },
+    "StorageHub.config.Delivery.SkipRacksWithRobotPutOff": {
+      "en": "When on, drone deliveries leave out any material rack whose robot put switch is off, the way the game's robots do. When off, deliveries fill every rack that has a slot for the item. Default: off.",
+      "zh": "开启后，无人机送货不会放进关闭了机器人放入开关的材料架，和游戏里机器人的做法一样。关闭时，送货会放进任何有对应格子的材料架。默认关闭。",
+      "text": "オンにすると、ドローンの配達は、ロボットの収納スイッチがオフの素材ラックを使いません。ゲームのロボットと同じ動きです。オフにすると、そのアイテム用の枠があるすべてのラックに入れます。初期値：オフ。"
+    },
+    "StorageHub.config.Diagnostics.Verbose": {
+      "en": "Write extra detail to BepInEx/storage-hub.log: every planned move, what the keep list left in your bag, and how well each storage's tags matched an item. Turn it on to find out why an item went where it did. Default: off.",
+      "zh": "在 BepInEx/storage-hub.log 日志里写入更多细节：每一步计划的移动、「留在背包」清单留在背包里的物品，以及每个储物家具的标签和物品有多匹配。想弄清某件物品为什么被放到那里时再打开。默认关闭。",
+      "text": "BepInEx/storage-hub.logに詳しい情報を書き込みます。予定した移動のすべて、「残すリスト」でバッグに残した物、各収納のタグがアイテムにどれだけ合ったかを記録します。アイテムがなぜそこに入ったのかを知りたい時にオンにしてください。初期値：オフ。"
+    },
+    "StorageHub.config.Interface.UiScale": {
+      "en": "How big Storage Hub's windows, panels and messages are, in percent, from 75 to 200. Set it to 0 to use the UiScale setting from Exiled's Toolkit instead.",
+      "zh": "Storage Hub 的窗口、面板和提示的大小（百分比），范围 75 到 200。设为 0 时改用 Exiled's Toolkit 的 UiScale 设置。",
+      "text": "Storage Hubのウィンドウ、パネル、メッセージの大きさ(パーセント)です。75から200まで。0にするとExiled's ToolkitのUiScale設定を使います。"
+    },
+    "StorageHub.config.Keep.Enabled": {
+      "en": "When you put your bag away, the items on the panel's \"Keep in bag\" list stay in your bag, as many as the list says. This works when you put away the whole bag and when you put away one item. When off, putting away moves everything, and the list stays saved for when you turn this back on. Default: on.",
+      "zh": "收纳背包时，面板上「留在背包」清单里的物品会按清单上的数量留在背包里。收纳整个背包和收纳单件物品时都有效。关闭后，收纳会把所有物品都放进储物家具，清单仍会保存，重新开启后照常生效。默认开启。",
+      "text": "バッグを片付ける時、パネルの「バッグに残す」リストのアイテムは、リストの数だけバッグに残ります。バッグ全体を片付ける時も、アイテムを1つだけしまう時も有効です。オフにするとすべて移動します。リストは保存されたままなので、オンに戻せばまた使えます。初期値：オン。"
+    },
+    "StorageHub.config.Organize.OrganizeOnOpen": {
+      "en": "Tidy a storage each time you open it. Your own bag is never tidied when you open a storage. Default: off, since it moves your things without a click.",
+      "zh": "每次打开储物家具时整理里面的物品。打开储物家具时不会整理你自己的背包。默认关闭，因为它会在你没有点击时移动你的物品。",
+      "text": "収納を開くたびに中を整理します。収納を開いた時に自分のバッグが整理されることはありません。クリックなしで物を動かすため、初期値はオフです。"
+    },
+    "StorageHub.config.Organize.CompactSmallItems": {
+      "en": "Pack big items toward the bottom-right and small items toward the top-left, leaving as few gaps and as much room for big items as possible. Items of the same kind stay together when that costs no room. The game's Sort button packs this way too. When off, storages are tidied the same way the game's Sort button does it, and the Sort button works as normal. Default: on.",
+      "zh": "大件物品靠右下角摆，小件物品靠左上角摆，尽量少留零散空格，给大件留出尽量多的空间。同类物品在不多占空间时会放在一起。游戏的「一键整理」按钮也会这样摆。关闭后，储物家具按游戏「一键整理」的方式整理，「一键整理」按钮保持原样。默认开启。",
+      "text": "大きいアイテムは右下、小さいアイテムは左上に詰めて、すき間をできるだけ減らし、大きいアイテム用の空きをできるだけ残します。場所を余分に取らない場合は、同じ種類のアイテムをまとめます。ゲームの整理ボタンもこの詰め方になります。オフにすると、収納はゲームの整理ボタンと同じ方法で整理され、整理ボタンは通常どおり動きます。初期値：オン。"
+    },
+    "StorageHub.config.Organize.SmallItemMaxArea": {
+      "en": "Items that take up this many cells or fewer count as small when CompactSmallItems packs a storage. 0 means no item counts as small. Default: 2.",
+      "zh": "占用格子数不超过这个数的物品，在 CompactSmallItems 摆放时算作小件。设为 0 表示没有物品算作小件。默认 2。",
+      "text": "CompactSmallItemsで収納を詰める時、使うマスがこの数以下のアイテムを小さいアイテムとして扱います。0にすると、小さいアイテムとして扱う物はなくなります。初期値：2。"
+    },
+    "StorageHub.config.Organize.MergeStacks": {
+      "en": "When a storage is tidied, first top up part-full stacks of the same item from each other. Food only merges when the stacks spoil within an hour of each other. Stacks on moldy cells are left alone. Waterlogged and dry stacks stay apart. Default: on.",
+      "zh": "整理储物家具时，先把同一种物品没堆满的几堆互相补满。食物只有在剩余保质期相差不超过 1 小时时才会合并。压在霉格上的物品不会合并。泡水的和没泡水的不会合并。默认开启。",
+      "text": "収納を整理する時、まず同じアイテムの満杯でないスタック同士をまとめます。食べ物は、傷むまでの時間の差が1時間以内のスタックだけをまとめます。カビの生えたマスにあるスタックはそのままにします。水に濡れたスタックと乾いたスタックは分けておきます。初期値：オン。"
+    },
+    "StorageHub.config.Panel.ToggleKey": {
+      "en": "The key that opens and closes the Storage Hub panel. It is unbound by default, since the chest button in the HUD opens the panel. Set a key here to open it from the keyboard too.",
+      "zh": "打开和关闭 Storage Hub 面板的按键。默认不绑定，因为 HUD 里的箱子按钮就能打开面板。在这里设置按键后，也可以用键盘打开。",
+      "text": "Storage Hubのパネルを開閉するキーです。HUDの箱のボタンでパネルを開けるので、初期値は未設定です。キーボードからも開くには、ここでキーを設定してください。"
+    },
+    "StorageHub.config.Stations.HomeStorageList": {
+      "en": "Adds a searchable list of everything in your home storages. It shows as a \"Home\" tab on the bag panel at the stove, rat cage, brewing barrel, dye vat, shredder, ration press, drone trade and workbench, and at home when you open a storage, the neighbor's basket or the car trunk. On the inventory screen it is the \"Home storage\" window in the Mods menu. At a station, clicking an item the station can use puts it into the station (at the drone trade, onto your side of the trade), and anything else goes to your bag. At an open storage, the basket or the trunk, clicking an item puts it in there. Default: on.",
+      "zh": "加入一个可搜索的列表，列出家中储物家具里的所有物品。它是灶台、鼠笼、酿酒桶、染料桶、粉碎机、口粮压制机、无人机交易和工作台背包面板上的「家中」标签，在家里打开储物家具、邻居的篮子或小汽车后备箱时也有。在物品栏界面，它是 Mods 菜单里的「家中储物」窗口。在设施旁，点击设施能用的物品会直接放进去（无人机交易时放进你这一方的交易栏），其他物品放进背包。打开储物家具、篮子或后备箱时，点击物品会放进里面。默认开启。",
+      "text": "家の収納にあるすべての物を検索できる一覧を追加します。コンロ、ネズミのケージ、醸造樽、染色桶、シュレッダー、レーションプレス、ドローン取引、作業台では、バッグのパネルに「家」タブとして表示されます。家で収納、隣人のかご、車のトランクを開いた時にも表示されます。持ち物画面では、MODメニューの「家の収納」ウィンドウです。設備では、使えるアイテムをクリックすると設備に入り(ドローン取引では自分側の取引欄)、それ以外はバッグに入ります。収納、かご、トランクを開いている時は、クリックしたアイテムがその中に入ります。初期値：オン。"
+    },
+    "StorageHub.config.Stations.StorageTabs": {
+      "en": "At the stove, rat cage, brewing barrel, dye vat, shredder, ration press, drone trade and workbench, add a bag tab for every home storage holding something the station can use, next to the game's storage tabs. At home, opening a storage, the neighbor's basket or the car trunk also gives every home storage a tab above your bag, empty or not. Default: on.",
+      "zh": "在灶台、鼠笼、酿酒桶、染料桶、粉碎机、口粮压制机、无人机交易和工作台的背包标签旁，为每个放着这里能用的物品的家中储物家具加一个标签，和游戏原本的储物标签并列。在家里打开储物家具、邻居的篮子或小汽车后备箱时，每个家中储物家具也都会在背包上方有一个标签，空的也有。默认开启。",
+      "text": "コンロ、ネズミのケージ、醸造樽、染色桶、シュレッダー、レーションプレス、ドローン取引、作業台で、その設備で使える物が入った家の収納ごとに、バッグのタブを追加します。ゲームの収納タブの隣に並びます。家で収納、隣人のかご、車のトランクを開いた時も、空かどうかに関係なく、すべての家の収納のタブがバッグの上に出ます。初期値：オン。"
+    }
+  }
+}

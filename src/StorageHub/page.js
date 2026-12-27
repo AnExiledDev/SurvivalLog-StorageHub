@@ -3327,8 +3327,11 @@
   var COL_CSS = [
     '.slbc{position:relative;display:grid;grid-template-columns:134px 1fr;grid-template-rows:auto 1fr auto;gap:6px;width:100%;height:100%;min-height:0;box-sizing:border-box;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:12px;color:#f4efe6;user-select:none}',
     '.slbc *{box-sizing:border-box}',
+    '.slbc ::-webkit-scrollbar{width:6px}',
+    '.slbc ::-webkit-scrollbar-thumb{background:#4a545c;border-radius:3px}',
     '.slbc-top{grid-column:1/3}',
     '.slbc-q{width:100%;height:30px;padding:0 10px;border-radius:6px;border:1px solid #ffffff1c;background:#0000004d;color:#f4efe6;font:inherit;outline:none}',
+    '.slbc-q::placeholder{color:#a9a196}',
     '.slbc-q:focus{border-color:#ffc933}',
     '.slbc-rail{grid-row:2/4;display:flex;flex-direction:column;gap:2px;min-height:0;overflow-y:auto;contain:content}',
     '.slbc-rr{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:31px;padding:0 6px;border-radius:5px;background:#ffffff0a;color:#c6cdd2;cursor:pointer}',
@@ -3340,6 +3343,7 @@
     '.slbc-rr.pin{color:#ffe3a0;font-weight:700}',
     '.slbc-rr.nil{opacity:.4}',
     '.slbc-rr.on{background:#dfe8ee;color:#13181c}',
+    '.slbc-rr.on img{background:#13181c;border-radius:4px}',
     '.slbc-rr.over{background:#ffc93340}',
     '.slbc-bar{position:absolute;left:5px;right:5px;bottom:2px;height:2px;background:#74d162;transform-origin:0 50%}',
     '.slbc-bar.warn{background:#ffb02e}',
@@ -3517,6 +3521,7 @@
     root.setAttribute('data-interactive', '1');
     ui.q = make(doc, 'input', 'slbc-q');
     ui.q.setAttribute('data-act', 'search');
+    ui.q.placeholder = say('homeSearch');
     top.appendChild(ui.q);
     ui.rail = make(doc, 'div', 'slbc-rail');
 
@@ -4409,7 +4414,7 @@
 
     colAttr(ui.pickImg, 'src', colIconUrl(item[1]));
     colText(ui.pickName, item[0]);
-    colText(ui.pickWhere, where.join(', '));
+    colText(ui.pickWhere, where.join(' / '));
     colShow(ui.use, !!item[4]);
     colText(ui.use, say('tagUse'));
     colText(ui.moveTo, say('colMoveTo'));

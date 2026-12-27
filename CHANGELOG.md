@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.1
+
+- Home in the bag column now starts with what lies on the floor at home, and Rotting soon includes it too. Double click a floor item to put one pile in your bag. Drag it onto a storage, or use "Move to", to put all of that item there.
+- "Put floor away" in the bag column shows how many piles are on the floor, and is dimmed when there are none.
+- Fixed: picking an item with a long name or many places stretched the bag column and cut off its buttons. The buttons now sit under the name.
+- Made for Survival Log 1.2.25264.
+
 ## 0.18.0
 
 - New setting `BagColumn` (on by default). It lets the new Cooking Hub and Crafting Hub screens show your bag and every home storage in one column beside the stove and the workbench. It does nothing until one of those screens is turned on.

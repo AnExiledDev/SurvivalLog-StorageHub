@@ -435,6 +435,85 @@ public class ColumnPageTests
         Assert.Equal(0, Number("newListeners(listenersBefore)"));
     }
 
+    // ---- The floor ----
+
+    private const string FloorId = "-9223372036854775808";
+
+    // The box, with an apple that spoils in two days and two piles of rope on the floor, and Home open on Everything.
+    private void ShowFloor(string stacks = "[['7', 900, 3, 48], ['8', 901, 4, null], ['9', 901, 1, null]]")
+    {
+        _engine.Execute(
+            "function floorOf(stacks) { return { id: '" + FloorId + "', name: 'Floor', isFloor: true, stacks: stacks, cells: [0, 0] }; }" +
+            "function shownHome(cls) { return gameDoc.querySelectorAll(cls).filter(function (n) { return n.style.display !== 'none'; }); }" +
+            "function floorRow(cfg) { return shownHome('.slbc-hr').filter(function (r) { return r.getAttribute('data-id') === '" + FloorId + "' && r.getAttribute('data-cfg') === String(cfg); })[0] || null; }" +
+            "function scope(name) { return gameDoc.querySelectorAll('button').filter(function (b) { return b.getAttribute('data-scope') === name; })[0]; }" +
+            "mount(); var full = answer(cards(3), true); full.storages.push(floorOf(" + stacks + ")); window.__storagehub.column(full); runFrames();" +
+            "click(scope('all')); runFrames();");
+    }
+
+    [Fact]
+    public void Home_starts_with_the_floor_which_has_no_open_button_and_is_not_in_the_storage_list()
+    {
+        ShowFloor();
+
+        Assert.Equal("Floor,Wooden Box,Fridge", Text("shownHome('.slbc-hg').map(function (h) { return h.__name.textContent; }).join(',')"));
+        Assert.Equal("none", Text("shownHome('.slbc-hg')[0].__open.style.display"));
+        Assert.EndsWith("5", Text("floorRow(901).__count.textContent"));
+        Assert.True(Is("railRow('" + FloorId + "') === null"));
+    }
+
+    [Fact]
+    public void Food_on_the_floor_is_in_rotting_soon()
+    {
+        ShowFloor();
+        _engine.Execute("click(scope('rot')); runFrames();");
+
+        Assert.Contains("Floor", Text("floorRow(900).__tag.textContent"));
+    }
+
+    [Fact]
+    public void Put_floor_away_counts_the_piles_and_dims_when_the_floor_is_empty()
+    {
+        ShowFloor();
+
+        Assert.Equal("Put floor away 3", Text("button('floor').textContent"));
+        Assert.False(Is("button('floor').classList.contains('nil')"));
+
+        _engine.Execute("var part = answer(cards(3), false); part.storages = [floorOf([])]; window.__storagehub.column(part); runFrames();");
+
+        Assert.Equal("Put floor away", Text("button('floor').textContent"));
+        Assert.True(Is("button('floor').classList.contains('nil')"));
+        Assert.Equal("Wooden Box,Fridge", Text("shownHome('.slbc-hg').map(function (h) { return h.__name.textContent; }).join(',')"));
+    }
+
+    [Fact]
+    public void A_floor_item_goes_to_the_bag_even_when_the_stove_could_use_it()
+    {
+        ShowFloor();
+
+        Assert.Equal("To bag", Text("floorRow(900).__tag.textContent"));
+
+        _engine.Execute("root().fire('dblclick', { target: floorRow(900) });");
+
+        Assert.Equal("slmod|storagehub|takeOne|900|" + FloorId, Text("lastPosted('takeOne|')"));
+    }
+
+    [Fact]
+    public void Moving_a_floor_item_offers_no_amount_and_takes_all_of_it()
+    {
+        ShowFloor();
+        _engine.Execute(
+            "root().fire('contextmenu', { target: floorRow(901), preventDefault: function () {} }); runFrames();" +
+            "window.__storagehub.ranks({ cfg: 901, from: '" + FloorId + "', list: [['200', 2, 1], ['100', 1, 20]] }); runFrames();");
+
+        Assert.Equal("none", Text("button('one').style.display"));
+        Assert.False(Is("button('all').style.display === 'none'"));
+
+        _engine.Execute("click(gameDoc.querySelectorAll('.slbc-pr')[0]);");
+
+        Assert.Equal("slmod|storagehub|move|901|" + FloorId + "|200|0", Text("lastPosted('move|')"));
+    }
+
     [Fact]
     public void Dragging_a_storage_row_reorders_the_tabs_through_the_game()
     {

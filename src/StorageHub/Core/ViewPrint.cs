@@ -80,15 +80,16 @@ public static class ViewPrint
     }
 
     /// <summary>
-    /// A fingerprint of everything the bag column is built from: the station, the storages, every stack with its spoil
-    /// hour, each storage's grid size, the bag's weight to the gram, the names, whether icons are in and the order the
+    /// A fingerprint of everything the bag column is built from: the station, the storages, every stack and floor item with
+    /// its spoil hour, each storage's grid size, the bag's weight to the gram, the names, whether icons are in and the order the
     /// game draws the storage tabs in. Equal prints mean the column would get nothing new, so nothing is built.
     /// </summary>
-    public static long OfColumn(Inventory inventory, StationKind kind, IReadOnlyDictionary<long, float> daysLeft, Func<long, int> cellsOf, (float Kg, float MaxKg)? weight, bool hasIcons, IReadOnlyList<long> tabOrder)
+    public static long OfColumn(Inventory inventory, IReadOnlyList<ItemStack> floor, StationKind kind, IReadOnlyDictionary<long, float> daysLeft, Func<long, int> cellsOf, (float Kg, float MaxKg)? weight, bool hasIcons, IReadOnlyList<long> tabOrder)
     {
         var print = Add(0UL, (ulong)kind);
         print = AddStorages(print, inventory.Storages);
         print = AddStacks(print, inventory.Stacks, daysLeft);
+        print = AddStacks(print, floor, daysLeft);
 
         for (var i = 0; i < inventory.Storages.Count; i++) print = Add(print, (ulong)(uint)cellsOf(inventory.Storages[i].OwnerId));
 

@@ -17,7 +17,7 @@ public sealed record ColumnItem(string Name, string? Icon, int Width, int Height
 /// Everything one bag column answer is built from. CellsOf is a storage's grid size in cells (0 when unknown),
 /// ItemOf the row for a kind of item, and Weight the bag's load and limit in kg, null when the game could not say.
 /// TabOrder is the home storages in the order the game draws their tabs, which a drag in the column changes; storages
-/// it leaves out follow in the inventory's order.
+/// it leaves out follow in the inventory's order. Floor is what lies on the floor at home.
 /// </summary>
 public sealed record ColumnInput(
     Inventory Inventory,
@@ -27,7 +27,8 @@ public sealed record ColumnInput(
     Func<int, ColumnItem> ItemOf,
     (float Kg, float MaxKg)? Weight,
     bool HasIcons,
-    IReadOnlyList<long> TabOrder);
+    IReadOnlyList<long> TabOrder,
+    IReadOnlyList<ItemStack> Floor);
 
 /// <summary>What a page's copy of the column was built for. When any of it changes, the page gets everything again.</summary>
 public readonly record struct ColumnKey(StationKind Kind, bool IsChinese, bool HasIcons);
@@ -36,8 +37,8 @@ public readonly record struct ColumnKey(StationKind Kind, bool IsChinese, bool H
 public sealed record ColumnDelta(string Json, bool IsFull, string Head, IReadOnlyDictionary<long, string> Storages, IReadOnlyList<int> Items, ColumnKey Key, long Print);
 
 /// <summary>
-/// The bag column's data for the stove and the workbench: the bag and every home storage with its stacks, how full
-/// each is, the bag's weight and the hours left on food. Only what changed since the last answer the page took is
+/// The bag column's data for the stove and the workbench: the bag, every home storage and the floor with their stacks,
+/// how full each is, the bag's weight and the hours left on food. Only what changed since the last answer the page took is
 /// sent: storages whose stacks moved, and the names and icons of kinds it has not had yet. A page that lost its copy
 /// says so, and gets everything again. While the fingerprint stays the same nothing is built at all.
 /// </summary>
@@ -87,7 +88,7 @@ public sealed class ColumnAnswers
         var inventory = input.Inventory;
         var key = new ColumnKey(input.Kind, inventory.IsChinese, input.HasIcons);
         var isFull = !pageHasList || _key != key;
-        var print = ViewPrint.OfColumn(inventory, input.Kind, input.DaysLeft, input.CellsOf, input.Weight, input.HasIcons, input.TabOrder);
+        var print = ViewPrint.OfColumn(inventory, input.Floor, input.Kind, input.DaysLeft, input.CellsOf, input.Weight, input.HasIcons, input.TabOrder);
 
         if (!isFull && _print == print) return null;
 
@@ -103,12 +104,16 @@ public sealed class ColumnAnswers
             return item;
         }
 
-        foreach (var storage in listed)
+        void Compare(long ownerId, string json)
         {
-            var json = StorageJson(storage, stacksByOwner[storage.OwnerId].ToList(), input, ItemOf);
-
-            if (isFull || !_storages.TryGetValue(storage.OwnerId, out var sent) || sent != json) changed[storage.OwnerId] = json;
+            if (isFull || !_storages.TryGetValue(ownerId, out var sent) || sent != json) changed[ownerId] = json;
         }
+
+        foreach (var storage in listed) Compare(storage.OwnerId, StorageJson(storage, stacksByOwner[storage.OwnerId].ToList(), input, ItemOf));
+
+        // The floor goes along with the storages but not in their order, so the page never offers it as a place to put things.
+        var floor = new Storage(Inventory.FloorOwnerId, inventory.StorageName(Inventory.FloorOwnerId), StorageKind.Furniture);
+        Compare(floor.OwnerId, StorageJson(floor, input.Floor, input, ItemOf));
 
         var newItems = items.Keys.Where(configId => isFull || !_items.Contains(configId)).OrderBy(configId => configId).ToList();
         var head = HeadJson(input, listed);
@@ -125,7 +130,7 @@ public sealed class ColumnAnswers
             .Append("{\"kind\":").Append(JsText.Literal(StationView.KindName(input.Kind)))
             .Append(",\"full\":").Append(isFull ? "true" : "false")
             .Append(',').Append(head)
-            .Append(",\"storages\":[").AppendJoin(',', listed.Where(storage => changed.ContainsKey(storage.OwnerId)).Select(storage => changed[storage.OwnerId]))
+            .Append(",\"storages\":[").AppendJoin(',', listed.Append(floor).Where(storage => changed.ContainsKey(storage.OwnerId)).Select(storage => changed[storage.OwnerId]))
             .Append("],\"items\":{").AppendJoin(',', newItems.Select(configId => ItemJson(configId, items[configId])))
             .Append("}}");
 
@@ -166,6 +171,7 @@ public sealed class ColumnAnswers
             .Append(",\"name\":").Append(JsText.Literal(storage.Name));
 
         if (storage.Kind == StorageKind.Bag) json.Append(",\"isBag\":true");
+        if (storage.OwnerId == Inventory.FloorOwnerId) json.Append(",\"isFloor\":true");
 
         json.Append(",\"stacks\":[");
 
@@ -185,7 +191,7 @@ public sealed class ColumnAnswers
                 .Append(']');
         }
 
-        var total = Math.Max(0, input.CellsOf(storage.OwnerId));
+        var total = storage.OwnerId == Inventory.FloorOwnerId ? 0 : Math.Max(0, input.CellsOf(storage.OwnerId));
 
         return json.Append("],\"cells\":[").Append(used.ToString(CultureInfo.InvariantCulture)).Append(',').Append(total.ToString(CultureInfo.InvariantCulture)).Append("]}").ToString();
     }
@@ -230,6 +236,28 @@ public static class ColumnMove
         return steps;
     }
 
+    /// <summary>
+    /// Which floor stacks to pick up for amount units (0 for all of them) of one kind of item. The game picks a stack up
+    /// whole, so the smallest go first until the amount is covered. Empty when the target is not in the column.
+    /// </summary>
+    public static IReadOnlyList<UnitStep> PickUps(Inventory inventory, IReadOnlyList<ItemStack> floor, int configId, long toId, int amount)
+    {
+        if (amount < 0 || !IsColumnStorage(inventory, toId)) return Array.Empty<UnitStep>();
+
+        var steps = new List<UnitStep>();
+        var left = amount == 0 ? int.MaxValue : amount;
+
+        foreach (var stack in floor.Where(stack => stack.ConfigId == configId && stack.Count > 0).OrderBy(stack => stack.Count).ThenBy(stack => stack.ItemId))
+        {
+            if (left <= 0) break;
+
+            steps.Add(new UnitStep(stack, stack.Count, toId));
+            left -= stack.Count;
+        }
+
+        return steps;
+    }
+
     /// <summary>"Moved 3 Rope to Shelf." with a note when the place ran out of room before all of it went.</summary>
     public static string Describe(Inventory inventory, IReadOnlyList<UnitStep> steps, IReadOnlyDictionary<int, int> moved, long toId)
     {
@@ -250,12 +278,12 @@ public static class ColumnMove
     /// Every other place in the column, best first, as [id, rank, number]. Rank 3 is a storage whose tags want the
     /// item, 2 one that already holds some (number is how many), 1 one with free cells for it (number is how many
     /// cells, 0 when the game gave no size), and 0 one that is full. Among tagged storages the more specific rule
-    /// wins, as in put away.
+    /// wins, as in put away. Floor is only looked at for an item that lies on it.
     /// </summary>
-    public static string Ranks(Inventory inventory, int configId, long fromId, PutFacts facts, Func<long, int> cellsOf, Func<int, ColumnItem> itemOf)
+    public static string Ranks(Inventory inventory, IReadOnlyList<ItemStack> floor, int configId, long fromId, PutFacts facts, Func<long, int> cellsOf, Func<int, ColumnItem> itemOf)
     {
         var area = itemOf(configId).Area;
-        var sample = inventory.Stacks.FirstOrDefault(stack => stack.ConfigId == configId && stack.OwnerId == fromId)
+        var sample = inventory.Stacks.Concat(floor).FirstOrDefault(stack => stack.ConfigId == configId && stack.OwnerId == fromId)
             ?? inventory.Stacks.FirstOrDefault(stack => stack.ConfigId == configId);
         var rows = new List<(long Id, int Rank, int Number, PutRank? Tag, int Order)>();
         var order = 0;

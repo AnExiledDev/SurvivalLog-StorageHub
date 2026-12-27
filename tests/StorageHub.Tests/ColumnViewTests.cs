@@ -9,8 +9,8 @@ public class ColumnViewTests
 {
     private static readonly Storage Drone = new(800, "Drone", StorageKind.Furniture, DroneBay.Drone);
 
-    private static ColumnInput Input(Inventory inventory, IReadOnlyDictionary<long, float>? daysLeft = null, IReadOnlyList<long>? tabOrder = null) =>
-        new(inventory, StationKind.Cooking, daysLeft ?? new Dictionary<long, float>(), _ => 40, configId => new ColumnItem("Item " + configId, null, 1, 1, configId == Apple), (4.5f, 30f), HasIcons: false, tabOrder ?? Array.Empty<long>());
+    private static ColumnInput Input(Inventory inventory, IReadOnlyDictionary<long, float>? daysLeft = null, IReadOnlyList<long>? tabOrder = null, params ItemStack[] floor) =>
+        new(inventory, StationKind.Cooking, daysLeft ?? new Dictionary<long, float>(), _ => 40, configId => new ColumnItem("Item " + configId, null, 1, 1, configId == Apple), (4.5f, 30f), HasIcons: false, tabOrder ?? Array.Empty<long>(), floor);
 
     private static Inventory House(params ItemStack[] stacks) =>
         new(new[] { Bag, Fridge, Box, Drawer, Drone }, stacks, new Dictionary<int, string> { [Apple] = "Red Apple", [Rope] = "Rope" });
@@ -132,9 +132,73 @@ public class ColumnViewTests
         var fridgeWants = Tags((_, storage) => storage.OwnerId == Fridge.OwnerId ? new PutRank(1, 1) : null);
         Func<long, int> cellsOf = owner => owner == Bag.OwnerId ? 1 : 40;
 
-        var json = ColumnMove.Ranks(home, Rope, Drawer.OwnerId, fridgeWants, cellsOf, _ => new ColumnItem("Rope", null, 1, 1, false));
+        var json = ColumnMove.Ranks(home, Array.Empty<ItemStack>(), Rope, Drawer.OwnerId, fridgeWants, cellsOf, _ => new ColumnItem("Rope", null, 1, 1, false));
 
         Assert.Equal("{\"cfg\":2,\"from\":\"400\",\"list\":[[\"200\",3,0],[\"300\",2,3],[\"100\",0,0]]}", json);
+    }
+
+    // ---- The floor ----
+
+    private static ItemStack OnFloor(long id, int configId, int count) => new(id, configId, count, Inventory.FloorOwnerId);
+
+    [Fact]
+    public void Floor_items_are_sent_as_their_own_place_that_is_not_among_the_storages()
+    {
+        var delta = new ColumnAnswers().Diff(Input(House(), new Dictionary<long, float> { [7] = 1.5f }, null, OnFloor(7, Apple, 2)), pageHasList: false);
+
+        Assert.NotNull(delta);
+        Assert.Contains("\"name\":\"Floor\",\"isFloor\":true,\"stacks\":[[\"7\",1,2,36]],\"cells\":[1,0]", delta.Json);
+        Assert.Contains("\"order\":[\"100\",\"200\",\"300\"]", delta.Json);
+        Assert.Contains("\"1\":[\"Item 1\",null,1,1,true]", delta.Json);
+    }
+
+    [Fact]
+    public void Picking_the_last_item_up_sends_an_empty_floor_and_no_storage()
+    {
+        var answers = new ColumnAnswers();
+        var home = House(Stack(1, Rope, 1, Box));
+
+        answers.Sent(answers.Diff(Input(home, floor: OnFloor(7, Rope, 2)), pageHasList: false)!);
+
+        var delta = answers.Diff(Input(home), pageHasList: true);
+
+        Assert.NotNull(delta);
+        Assert.Equal(new[] { Inventory.FloorOwnerId }, delta.Storages.Keys);
+        Assert.Contains("\"isFloor\":true,\"stacks\":[]", delta.Json);
+    }
+
+    [Fact]
+    public void Picking_up_an_amount_takes_whole_stacks_smallest_first_until_it_is_covered()
+    {
+        var floor = new[] { OnFloor(7, Rope, 5), OnFloor(8, Rope, 2), OnFloor(9, Apple, 1), OnFloor(10, Rope, 9) };
+
+        Assert.Equal(new[] { (8L, 2), (7L, 5) }, ColumnMove.PickUps(House(), floor, Rope, Box.OwnerId, 3).Select(step => (step.Stack.ItemId, step.Units)));
+        Assert.Equal(16, ColumnMove.PickUps(House(), floor, Rope, Box.OwnerId, 0).Sum(step => step.Units));
+    }
+
+    [Theory]
+    [InlineData(400L)]
+    [InlineData(800L)]
+    [InlineData(Inventory.FloorOwnerId)]
+    public void Floor_items_only_go_to_places_in_the_column(long to)
+    {
+        Assert.Empty(ColumnMove.PickUps(House(), new[] { OnFloor(7, Rope, 5) }, Rope, to, 0));
+    }
+
+    [Fact]
+    public void Nothing_is_ever_moved_onto_the_floor()
+    {
+        Assert.Empty(ColumnMove.Plan(House(Stack(1, Rope, 5, Fridge)), Rope, Fridge.OwnerId, Inventory.FloorOwnerId, 0, _ => false));
+    }
+
+    [Fact]
+    public void Move_to_judges_a_floor_item_by_the_tags_and_never_lists_the_floor()
+    {
+        var wantsFloorRope = Tags((stack, storage) => stack.ItemId == 7 && storage.OwnerId == Fridge.OwnerId ? new PutRank(1, 1) : null);
+
+        var json = ColumnMove.Ranks(House(), new[] { OnFloor(7, Rope, 5) }, Rope, Inventory.FloorOwnerId, wantsFloorRope, _ => 40, _ => new ColumnItem("Rope", null, 1, 1, false));
+
+        Assert.EndsWith("\"list\":[[\"200\",3,0],[\"100\",1,40],[\"300\",1,40]]}", json);
     }
 
     // ---- The page's verbs ----

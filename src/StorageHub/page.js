@@ -3329,8 +3329,9 @@
   var COL_HOME = homeIcon('#ffe3a0');
   var COL_BAG = colIcon('M9 3h6v3h3l2 15H4L6 6h3zm2 2v1h2V5z');
   var COL_BOX = colIcon(CHEST_PATH);
+  var COL_FLOOR = colIcon('M11 2h2v9h4l-5 6-5-6h4zM3 19h18v3H3z');
   var COL_CSS = [
-    '.slbc{position:relative;display:grid;grid-template-columns:134px 1fr;grid-template-rows:auto 1fr auto;gap:6px;width:100%;height:100%;min-height:0;box-sizing:border-box;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:12px;color:#f4efe6;user-select:none}',
+    '.slbc{position:relative;display:grid;grid-template-columns:134px minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:6px;width:100%;height:100%;min-height:0;box-sizing:border-box;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:12px;color:#f4efe6;user-select:none}',
     '.slbc *{box-sizing:border-box}',
     '.slbc ::-webkit-scrollbar{width:6px}',
     '.slbc ::-webkit-scrollbar-thumb{background:#4a545c;border-radius:3px}',
@@ -3360,6 +3361,7 @@
     '.slbc-cap{color:#a9a196;font-size:11px;white-space:nowrap}',
     '.slbc-btn{flex:none;padding:3px 8px;border-radius:5px;border:1px solid #ffffff1c;background:#ffffff0a;color:#c6cdd2;font:inherit;font-size:11px;cursor:pointer}',
     '.slbc-btn:hover{color:#ffc933;border-color:#ffc933}',
+    '.slbc-btn.nil{opacity:.45}',
     '.slbc-btn.on{background:#ffc933;border-color:#ffc933;color:#13181c}',
     '.slbc-seg{flex:none;display:flex;gap:2px;margin:2px 0 6px}',
     '.slbc-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 2px;border-radius:5px;border:1px solid #ffffff1c;background:#ffffff0a;color:#c6cdd2;font:inherit;font-size:11px;cursor:pointer}',
@@ -3398,13 +3400,14 @@
     '.slbc-hr.sel{background:#dfe8ee;color:#13181c}',
     '.slbc-foot{grid-column:2;padding-top:6px;border-top:1px solid #ffffff1c}',
     '.slbc-acts{display:flex;flex-wrap:wrap;gap:4px}',
+    '.slbc-acts .slbc-btn{padding:3px 5px}',
     '.slbc-note{margin-top:4px;color:#a9a196;font-size:11px}',
-    '.slbc-pick{display:flex;align-items:center;gap:6px}',
+    '.slbc-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px}',
     '.slbc-pick img{flex:none;width:42px;height:42px}',
-    '.slbc-pick div{flex:1;min-width:0}',
+    '.slbc-pick div{flex:1 1 calc(100% - 48px);min-width:0}',
     '.slbc-pick h4{margin:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.slbc-pick p{margin:0;color:#a9a196;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.slbc-menu{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;padding:8px;border-radius:6px;border:1px solid #ffffff1c;background:#1b1712f5}',
+    '.slbc-menu{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;padding:8px;border-radius:6px;border:1px solid #ffffff1c;background:#1b1712}',
     '.slbc-mh{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px}',
     '.slbc-mh h3{flex:1;min-width:0;margin:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.slbc-amt{width:56px;height:24px;padding:0 6px;border-radius:5px;border:1px solid #ffffff1c;background:#0000004d;color:#f4efe6;font:inherit;outline:none}',
@@ -3457,7 +3460,7 @@
 
     var c = {
       kind: kind, station: station, host: host, doc: doc, win: win, frame: colFrame(doc), options: options,
-      data: { storages: {}, json: {}, items: {}, itemJson: {}, lower: {}, order: [], bag: null, weight: null, head: '', has: false },
+      data: { storages: {}, json: {}, items: {}, itemJson: {}, lower: {}, order: [], bag: null, floor: null, weight: null, head: '', has: false },
       view: 'home', mode: '', isMerged: true, query: '', homeScope: 'use', need: {}, needKey: '', picked: null, folds: {},
       nodes: {}, limit: COL_BATCH, isReset: false, railNodes: {}, menuNodes: {}, menu: null,
       dirty: {}, raf: 0, wantAsk: false, press: null, drag: null, swallow: false, wantOwner: null, isTyping: false,
@@ -3688,6 +3691,8 @@
       d.json[storage.id] = json;
       d.storages[storage.id] = storage;
       isChanged = true;
+
+      if (storage.isFloor) d.floor = String(storage.id);
     });
 
     Object.keys(data.items || {}).forEach(function (cfg) {
@@ -3710,7 +3715,7 @@
       d.weight = data.weight || null;
       isChanged = true;
       Object.keys(d.storages).forEach(function (id) {
-        if (d.order.indexOf(id) >= 0) return;
+        if (id === d.floor || d.order.indexOf(id) >= 0) return;
 
         delete d.storages[id];
         delete d.json[id];
@@ -3942,6 +3947,12 @@
     return url;
   }
 
+  // Every place items lie in: the floor, which nothing can be moved to, then the storages in order. The floor comes
+  // first because it is short and a house full of storages would bury it.
+  function colPlaces(c) {
+    return c.data.floor ? [c.data.floor].concat(c.data.order) : c.data.order;
+  }
+
   function colItem(c, cfg) {
     return c.data.items[cfg] || COL_NO_ITEM;
   }
@@ -3964,7 +3975,14 @@
 
     if (id === 'home') return COL_HOME;
 
-    return storage && storage.isBag ? COL_BAG : COL_BOX;
+    if (!storage) return COL_BOX;
+
+    return storage.isBag ? COL_BAG : storage.isFloor ? COL_FLOOR : COL_BOX;
+  }
+
+  // Whether a click uses the item at the station. One on the floor goes into the bag first.
+  function colIsUsed(c, id, cfg) {
+    return !!colItem(c, cfg)[4] && id !== c.data.floor;
   }
 
   // How many of an item a place holds.
@@ -4106,7 +4124,7 @@
     var d = c.data;
     var counts = { use: 0, all: 0, rot: 0 };
 
-    d.order.forEach(function (id) {
+    colPlaces(c).forEach(function (id) {
       var storage = d.storages[id];
       var seen = {};
 
@@ -4245,7 +4263,7 @@
     colItemTip(node, entry.cfg, item[0], say('homeItemTip', entry.count, colName(c, c.view)));
   }
 
-  // The Home list: each storage but the bag with its items, for the station or everything; or Rotting soon, every
+  // The Home list: the floor and each storage but the bag, with their items, for the station or everything; or Rotting soon, every
   // place with food that spoils within a month, soonest first.
   function colHomeList(c) {
     var d = c.data;
@@ -4253,7 +4271,7 @@
 
     if (c.homeScope === 'rot') return colRotList(c);
 
-    d.order.forEach(function (id) {
+    colPlaces(c).forEach(function (id) {
       var storage = d.storages[id];
 
       if (!storage || storage.isBag) return;
@@ -4293,7 +4311,7 @@
     var list = [];
     var heads = {};
 
-    d.order.forEach(function (id) {
+    colPlaces(c).forEach(function (id) {
       var storage = d.storages[id];
 
       if (!storage) return;
@@ -4303,7 +4321,7 @@
 
         var cfg = String(stack[1]);
 
-        rows.push({ key: 't' + stack[0], type: 't', id: id, cfg: cfg, itemId: String(stack[0]), count: stack[2], hours: stack[3], on: colMatches(c, cfg) });
+        rows.push({ key: 't' + id + '|' + stack[0], type: 't', id: id, cfg: cfg, itemId: String(stack[0]), count: stack[2], hours: stack[3], on: colMatches(c, cfg) });
       });
     });
 
@@ -4369,14 +4387,14 @@
 
       colShow(node.__fold, isStorage);
       colShow(node.__img, isStorage);
-      colShow(node.__open, isStorage);
+      colShow(node.__open, isStorage && entry.id !== c.data.floor);
       colText(node.__fold, isStorage ? (c.folds[entry.id] ? '\u25b8' : '\u25be') : '');
       colText(node.__name, isStorage ? colName(c, entry.id) : entry.label);
       colText(node.__count, say('homeItems', entry.kinds));
 
       if (!isStorage) return;
 
-      colAttr(node.__img, 'src', COL_BOX);
+      colAttr(node.__img, 'src', colStorageIcon(c, entry.id));
       colText(node.__open, say('homeOpen'));
 
       return;
@@ -4384,14 +4402,15 @@
 
     var item = colItem(c, entry.cfg);
     var isRot = entry.type === 't';
+    var isUsed = colIsUsed(c, entry.id, entry.cfg);
 
     colAttr(node, 'data-item', entry.itemId);
     colAttr(node, 'data-count', 0);
     colAttr(node.__img, 'src', colIconUrl(item[1]));
     colText(node.__name, item[0]);
     colText(node.__count, TIMES + entry.count);
-    colText(node.__tag, isRot ? colFresh(entry.hours) + DOT + colName(c, entry.id) : say(item[4] ? 'tagUse' : 'tagBag'));
-    colClass(node.__tag, isRot ? (entry.hours < 0 ? 'bad' : '') : item[4] ? 'use' : '');
+    colText(node.__tag, isRot ? colFresh(entry.hours) + DOT + colName(c, entry.id) : say(isUsed ? 'tagUse' : 'tagBag'));
+    colClass(node.__tag, isRot ? (entry.hours < 0 ? 'bad' : '') : isUsed ? 'use' : '');
     colClass(node, 'slbc-hr' + (c.need[entry.cfg] ? ' need' : '') + (colIsPicked(c, entry.id, entry.key) ? ' sel' : ''));
     colItemTip(node, entry.cfg, item[0], say('homeItemTip', entry.count, colName(c, entry.id)));
   }
@@ -4400,6 +4419,8 @@
 
   function colDrawFoot(c) {
     var ui = c.ui;
+    var floor = c.data.storages[c.data.floor];
+    var onFloor = floor ? floor.stacks.length : 0;
     var picked = c.picked;
 
     colShow(ui.acts, !picked);
@@ -4407,7 +4428,8 @@
     colShow(ui.pick, !!picked);
     colText(ui.goBag, say('goBag'));
     colTip(ui.goBag, say('putAwayBag'));
-    colText(ui.goFloor, say('goFloor'));
+    colText(ui.goFloor, say('goFloor') + (onFloor ? ' ' + onFloor : ''));
+    colClass(ui.goFloor, 'slbc-btn' + (onFloor ? '' : ' nil'));
     colTip(ui.goFloor, say('putAwayFloor'));
     colText(ui.fill, say('colFill'));
     colTip(ui.fill, say('fillTip'));
@@ -4416,15 +4438,15 @@
     if (!picked) return;
 
     var item = colItem(c, picked.cfg);
-    var where = c.data.order.filter(function (id) { return colUnits(c, id, picked.cfg) > 0; }).map(function (id) {
+    var where = colPlaces(c).filter(function (id) { return colUnits(c, id, picked.cfg) > 0; }).map(function (id) {
       return say('homeItemTip', colUnits(c, id, picked.cfg), colName(c, id));
     });
 
     colAttr(ui.pickImg, 'src', colIconUrl(item[1]));
     colText(ui.pickName, item[0]);
     colText(ui.pickWhere, where.join(' / '));
-    colShow(ui.use, !!item[4]);
-    colText(ui.use, say('tagUse'));
+    colShow(ui.use, !!item[4] || picked.from === c.data.floor);
+    colText(ui.use, say(colIsUsed(c, picked.from, picked.cfg) ? 'tagUse' : 'tagBag'));
     colText(ui.moveTo, say('colMoveTo'));
     colText(ui.clear, TIMES);
     colTip(ui.clear, say('colClearTip'));
@@ -4468,7 +4490,12 @@
       return { key: row[0], rank: row[1], number: row[2], on: true };
     });
 
+    // The game picks a floor stack up whole, so there is no amount to choose.
+    var isWhole = m.from === c.data.floor;
+
     colShow(menu.root, true);
+    colShow(menu.one, !isWhole);
+    colShow(menu.amount, !isWhole);
     colText(menu.title, say('colMoveTo') + DOT + item[0]);
     colText(menu.one, say('colOne'));
     colClass(menu.one, 'slbc-btn' + (m.amount === 'one' ? ' on' : ''));

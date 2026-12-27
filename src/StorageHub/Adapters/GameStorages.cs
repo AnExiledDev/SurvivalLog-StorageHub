@@ -453,14 +453,14 @@ internal sealed class GameStorages
     }
 
     /// <summary>
-    /// The game's pickup, aimed at a storage instead of the bag, so the item keeps what a hand pickup keeps. True
-    /// only when nothing is left on the floor; a storage that takes part of a stack leaves the rest for the next one.
+    /// The game's pickup, aimed at a storage instead of the bag, so the item keeps what a hand pickup keeps.
+    /// Returns how many units left the floor; a storage that takes part of a stack leaves the rest for the next one.
     /// </summary>
-    public bool PickUp(ItemStack floorStack, long targetOwnerId)
+    public int PickUp(ItemStack floorStack, long targetOwnerId)
     {
         var drops = GameSingleton.Existing<BattleLogicWorld>()?._DropItemManager;
 
-        if (drops == null) return false;
+        if (drops == null) return 0;
 
         var isAccepted = drops.TryPickupItem(floorStack.ItemId, targetOwnerId, out var picked, false);
         var left = drops.FindDropItem(floorStack.ItemId);
@@ -470,7 +470,7 @@ internal sealed class GameStorages
         // The floor is the truth: the game's answer only gets logged when it disagrees, since its meaning is not documented.
         if (taken != picked || (!isAccepted && taken != 0)) _log($"PICKUP MISMATCH item {floorStack.ItemId}: taken {taken}, picked {picked}, accepted {isAccepted}");
 
-        return remaining == 0;
+        return taken;
     }
 
     public string NameOf(int configId)

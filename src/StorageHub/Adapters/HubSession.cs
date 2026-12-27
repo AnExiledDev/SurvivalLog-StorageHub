@@ -621,6 +621,9 @@ internal sealed class HubSession
     {
         if (!RefreshInventory(out var reason)) return NotAvailable(reason);
 
+        // The floor gives up whole stacks, so one unit takes the smallest stack.
+        if (ownerId == Inventory.FloorOwnerId) return PickUpItems(configId, _inventory.Bag?.OwnerId ?? ownerId, 1);
+
         return Execute(StoragePlan.TakeOne(_inventory, configId, ownerId), MoveOneAndLog);
     }
 
@@ -943,8 +946,10 @@ internal sealed class HubSession
         {
             if (!RefreshInventory(out _)) return;
 
+            var floor = _game.ReadFloor();
+            AddNames(floor);
             var bag = _inventory.Bag;
-            var input = new ColumnInput(_inventory, kind, _game.DaysLeft, _game.CellsOf, ColumnItemOf(kind), bag == null ? null : GameStorages.BagWeight(bag.OwnerId), _icons != null, _game.TabOrder());
+            var input = new ColumnInput(_inventory, kind, _game.DaysLeft, _game.CellsOf, ColumnItemOf(kind), bag == null ? null : GameStorages.BagWeight(bag.OwnerId), _icons != null, _game.TabOrder(), floor);
 
             if (_columnAnswers.Diff(input, pageHasList) is not { } delta) return;
 
@@ -976,6 +981,8 @@ internal sealed class HubSession
     {
         if (!RefreshInventory(out var reason)) return NotAvailable(reason);
 
+        if (fromId == Inventory.FloorOwnerId) return PickUpItems(configId, toId, amount);
+
         var steps = ColumnMove.Plan(_inventory, configId, fromId, toId, amount, stack => _game.IsLocked(stack.ItemId));
 
         if (_isVerbose)
@@ -986,6 +993,18 @@ internal sealed class HubSession
         return ColumnMove.Describe(_inventory, steps, UnitTake.Run(steps, MoveAndLog, MoveUnitAndLog, RestOf), toId);
     }
 
+    /// <summary>One kind of item from the floor into a storage. Call on a fresh read.</summary>
+    private string PickUpItems(int configId, long toId, int amount)
+    {
+        var floor = _game.ReadFloor();
+        AddNames(floor);
+
+        var steps = ColumnMove.PickUps(_inventory, floor, configId, toId, amount);
+        var moved = steps.Sum(step => PickUpAndLog(step.Stack, step.Target));
+
+        return ColumnMove.Describe(_inventory, steps, new Dictionary<int, int> { [configId] = moved }, toId);
+    }
+
     /// <summary>The Move to menu's places, best first. Tags are judged on a read with the spoil clocks, as put away judges them.</summary>
     private void SendRanks(int configId, long fromId)
     {
@@ -993,7 +1012,7 @@ internal sealed class HubSession
         {
             if (!RefreshInventory(out _)) return;
 
-            var answer = ColumnMove.Ranks(_inventory, configId, fromId, LoggedFacts, _game.CellsOf, ColumnItemOf(_columnKind ?? StationKind.Cooking));
+            var answer = ColumnMove.Ranks(_inventory, fromId == Inventory.FloorOwnerId ? _game.ReadFloor() : Array.Empty<ItemStack>(), configId, fromId, LoggedFacts, _game.CellsOf, ColumnItemOf(_columnKind ?? StationKind.Cooking));
             _page.Ranks(answer);
         }
         finally
@@ -1057,7 +1076,7 @@ internal sealed class HubSession
 
         AddNames(floor);
 
-        return Execute(StoragePlan.PutAwayFloor(_inventory, floor, LoggedFacts), PickUpAndLog);
+        return Execute(StoragePlan.PutAwayFloor(_inventory, floor, LoggedFacts), (stack, targetOwnerId) => PickUpAndLog(stack, targetOwnerId) == stack.Count);
     }
 
     private string Execute(IReadOnlyList<MoveStep> steps, Func<ItemStack, long, bool> tryMove)
@@ -1095,12 +1114,13 @@ internal sealed class HubSession
         return moved != UnitMove.Refused;
     }
 
-    private bool PickUpAndLog(ItemStack stack, long targetOwnerId)
+    /// <summary>How many units left the floor.</summary>
+    private int PickUpAndLog(ItemStack stack, long targetOwnerId)
     {
-        var isPickedUp = _game.PickUp(stack, targetOwnerId);
-        _log($"  pick up {Describe(stack)} -> {_inventory.StorageName(targetOwnerId)}: {(isPickedUp ? "ok" : "refused or partial")}");
+        var taken = _game.PickUp(stack, targetOwnerId);
+        _log($"  pick up {Describe(stack)} -> {_inventory.StorageName(targetOwnerId)}: {(taken == stack.Count ? "ok" : taken > 0 ? $"only {taken}" : "refused")}");
 
-        return isPickedUp;
+        return taken;
     }
 
     private PutFacts LoggedFacts => new(Logged(_game.Rank), Logged(_game.RackRank));

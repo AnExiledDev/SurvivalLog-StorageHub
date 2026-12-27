@@ -57,6 +57,18 @@ public abstract record PageCommand
     /// <summary>The home storage list beside a station wants its storages and items; HasList says the page still holds the last list it got.</summary>
     public sealed record StationList(StationKind Kind, bool HasList = false) : PageCommand;
 
+    /// <summary>The bag column beside the stove or the workbench wants what changed; HasList says the page still holds what it got before.</summary>
+    public sealed record Column(StationKind Kind, bool HasList) : PageCommand;
+
+    /// <summary>The bag column went away, so the next one starts from nothing.</summary>
+    public sealed record ColumnClose : PageCommand;
+
+    /// <summary>Move Amount units of an item (0 for all of them) from one storage in the bag column to another.</summary>
+    public sealed record MoveItems(int ConfigId, long FromId, long ToId, int Amount) : PageCommand;
+
+    /// <summary>The bag column wants the best places to move an item to, for its Move to menu.</summary>
+    public sealed record MoveRanks(int ConfigId, long FromId) : PageCommand;
+
     /// <summary>Open one home storage beside the bag on the inventory screen; -1 closes it again.</summary>
     public sealed record OpenStorage(long OwnerId) : PageCommand;
 
@@ -102,6 +114,10 @@ public abstract record PageCommand
             ("catalog", 1) => new SendCatalog(),
             ("station", 2) when StationView.Parse(parts[1]) is { } kind => new StationList(kind),
             ("station", 3) when parts[2] == "1" && StationView.Parse(parts[1]) is { } kind => new StationList(kind, HasList: true),
+            ("column", 3) when parts[2] is "0" or "1" && StationView.Parse(parts[1]) is { } kind && ColumnAnswers.HasColumn(kind) => new Column(kind, parts[2] == "1"),
+            ("columnClose", 1) => new ColumnClose(),
+            ("move", 5) when TryInt(parts[1], out var configId) && TryLong(parts[2], out var fromId) && TryLong(parts[3], out var toId) && TryInt(parts[4], out var amount) => new MoveItems(configId, fromId, toId, amount),
+            ("ranks", 3) when TryInt(parts[1], out var configId) && TryLong(parts[2], out var fromId) => new MoveRanks(configId, fromId),
             ("openStorage", 2) when TryLong(parts[1], out var ownerId) => new OpenStorage(ownerId),
             ("close", 1) => new Close(),
             ("focus", 2) when parts[1] is "0" or "1" => new Focus(parts[1] == "1"),

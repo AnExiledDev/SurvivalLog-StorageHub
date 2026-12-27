@@ -40,6 +40,7 @@ internal sealed class HubSession
     private readonly BuiltView _built = new();
     private readonly BuiltView _builtStation = new();
     private readonly StationAnswers _stationAnswers = new();
+    private readonly ColumnAnswers _columnAnswers = new();
     private readonly Func<bool> _isSliceSpent;
 
     // The read's names with the floor's and the keep list's added, kept while the read hands back the same names.
@@ -65,6 +66,12 @@ internal sealed class HubSession
     private bool _isVerbose;
     private bool _isKeepOn;
     private bool _isHomeListOn;
+    private bool _isBagColumnOn;
+    private bool? _sentBagColumn;
+
+    // The station whose bag column last asked, while it is up; a move or a put-away sends it what changed, once per frame.
+    private StationKind? _columnKind;
+    private bool _isColumnStale;
     private bool? _sentLive;
     private string _sentLiveKey = "";
     private readonly Func<bool> _isToggleKeyDown;
@@ -91,7 +98,7 @@ internal sealed class HubSession
     /// Called on the main thread at start and after each change. The page names the new key from its next call, an open panel
     /// shows the keep list's state at its next refresh, and a station asks for its home list after every click.
     /// </summary>
-    public void Use(KeyCode toggleKey, bool isVerbose, bool isKeepOn, bool isHomeListOn)
+    public void Use(KeyCode toggleKey, bool isVerbose, bool isKeepOn, bool isHomeListOn, bool isBagColumnOn)
     {
         _toggleKey = toggleKey;
         // "" for an unbound key, so the page names no key instead of "None".
@@ -99,6 +106,7 @@ internal sealed class HubSession
         _isVerbose = isVerbose;
         _isKeepOn = isKeepOn;
         _isHomeListOn = isHomeListOn;
+        _isBagColumnOn = isBagColumnOn;
         _page.UseToggleKey(_toggleKeyName);
     }
 
@@ -129,9 +137,13 @@ internal sealed class HubSession
             foreach (var command in CommandBatch.WithoutRepeatedMoves(TakeQueuedCommands())) HandleSafely(command);
         }
 
+        // A run of moves in one frame sends the column one answer, after the last of them.
+        if (_isColumnStale) SendColumnSafely();
+
         AdvanceCatalog();
         AdvanceBesideBag();
         SendLive(now);
+        SendBagColumn();
 
         // One call says whether any key went down this frame; most frames none did, and each key check is a call into the game.
         var isAnyKeyDown = Input.anyKeyDown;
@@ -473,6 +485,21 @@ internal sealed class HubSession
             case PageCommand.StationList stationList:
                 SendStation(stationList.Kind, stationList.HasList);
                 break;
+            case PageCommand.Column column:
+                _columnKind = column.Kind;
+                SendColumn(column.Kind, column.HasList);
+                break;
+            case PageCommand.ColumnClose:
+                _columnKind = null;
+                _isColumnStale = false;
+                _columnAnswers.Forget();
+                break;
+            case PageCommand.MoveItems move:
+                Act($"move {(move.Amount == 0 ? "all" : move.Amount.ToString())} of item {move.ConfigId}", () => MoveItems(move.ConfigId, move.FromId, move.ToId, move.Amount));
+                break;
+            case PageCommand.MoveRanks ranks:
+                SendRanks(ranks.ConfigId, ranks.FromId);
+                break;
             case PageCommand.OpenStorage openStorage:
                 OpenBesideBag(openStorage.OwnerId);
                 break;
@@ -500,6 +527,11 @@ internal sealed class HubSession
                 // A reloaded page has lost the HUD button's state, so the next check sends it again; the same for its station list.
                 _sentLive = null;
                 _stationAnswers.Forget();
+                // The same for the bag column: the page has none up, and needs telling whether it may offer one.
+                _sentBagColumn = null;
+                _columnKind = null;
+                _isColumnStale = false;
+                _columnAnswers.Forget();
                 ReopenAfterReload();
                 break;
             case PageCommand.NoScript:
@@ -571,6 +603,8 @@ internal sealed class HubSession
         _page.Status(_status.Result(status));
 
         if (_isOpen) PushView();
+
+        if (_columnKind != null) _isColumnStale = true;
 
         return status;
     }
@@ -863,6 +897,109 @@ internal sealed class HubSession
         if (kind == StationKind.Storage) return StationView.Build(_inventory, kind, isAway ? _ => false : _game.Usable(kind), IconPath, tabs: tabs, isAway: isAway);
 
         return StationView.Build(_inventory, kind, _game.Usable(kind), IconPath);
+    }
+
+    /// <summary>The page offers the bag column only while the setting is on; it is told once per change and after each reload.</summary>
+    private void SendBagColumn()
+    {
+        if (_sentBagColumn == _isBagColumnOn) return;
+
+        if (!_page.BagColumn(_isBagColumnOn)) return;
+
+        _sentBagColumn = _isBagColumnOn;
+
+        if (_isBagColumnOn) return;
+
+        _columnKind = null;
+        _isColumnStale = false;
+        _columnAnswers.Forget();
+    }
+
+    private void SendColumnSafely()
+    {
+        _isColumnStale = false;
+
+        if (_columnKind is not { } kind) return;
+
+        try
+        {
+            SendColumn(kind, pageHasList: true);
+        }
+        catch (Exception ex)
+        {
+            _log($"sending the bag column failed: {ex}");
+        }
+    }
+
+    /// <summary>
+    /// What changed in the bag column since the page last took an answer. Nothing is built or sent while the column
+    /// is off, and an inventory that cannot be read yet sends nothing: the page asks again at the game's next change.
+    /// </summary>
+    private void SendColumn(StationKind kind, bool pageHasList)
+    {
+        if (!_isBagColumnOn) return;
+
+        try
+        {
+            if (!RefreshInventory(out _)) return;
+
+            var bag = _inventory.Bag;
+            var input = new ColumnInput(_inventory, kind, _game.DaysLeft, _game.CellsOf, ColumnItemOf(kind), bag == null ? null : GameStorages.BagWeight(bag.OwnerId), _icons != null, _game.TabOrder());
+
+            if (_columnAnswers.Diff(input, pageHasList) is not { } delta) return;
+
+            if (_page.Column(delta.Json)) _columnAnswers.Sent(delta);
+        }
+        finally
+        {
+            _game.Forget();
+        }
+    }
+
+    private Func<int, ColumnItem> ColumnItemOf(StationKind kind)
+    {
+        var usable = _game.Usable(kind);
+
+        return configId =>
+        {
+            var (width, height) = GameStorages.ItemSize(configId);
+
+            return new ColumnItem(_inventory.ItemName(configId), IconPath(configId), width, height, usable(new ItemStack(0, configId, 1, 0)));
+        };
+    }
+
+    /// <summary>
+    /// The page's move, checked again here on a fresh read: both places must be in the column, and locked items stay
+    /// put. Moves go one unit at a time when only part of a stack goes, as the bag button's take does.
+    /// </summary>
+    private string MoveItems(int configId, long fromId, long toId, int amount)
+    {
+        if (!RefreshInventory(out var reason)) return NotAvailable(reason);
+
+        var steps = ColumnMove.Plan(_inventory, configId, fromId, toId, amount, stack => _game.IsLocked(stack.ItemId));
+
+        if (_isVerbose)
+        {
+            foreach (var step in steps) _log($"  plan {step.Units} of {Describe(step.Stack)} -> {_inventory.StorageName(toId)}");
+        }
+
+        return ColumnMove.Describe(_inventory, steps, UnitTake.Run(steps, MoveAndLog, MoveUnitAndLog, RestOf), toId);
+    }
+
+    /// <summary>The Move to menu's places, best first. Tags are judged on a read with the spoil clocks, as put away judges them.</summary>
+    private void SendRanks(int configId, long fromId)
+    {
+        try
+        {
+            if (!RefreshInventory(out _)) return;
+
+            var answer = ColumnMove.Ranks(_inventory, configId, fromId, LoggedFacts, _game.CellsOf, ColumnItemOf(_columnKind ?? StationKind.Cooking));
+            _page.Ranks(answer);
+        }
+        finally
+        {
+            _game.Forget();
+        }
     }
 
     private void OpenBesideBag(long ownerId)

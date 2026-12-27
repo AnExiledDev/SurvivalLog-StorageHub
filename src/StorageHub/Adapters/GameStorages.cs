@@ -51,6 +51,8 @@ internal sealed class GameStorages
     private readonly Dictionary<long, Furniture> _furnitures = new();
     private readonly Dictionary<long, ShelfClock> _clocks = new();
     private readonly Dictionary<long, float> _daysLeft = new();
+    private readonly Dictionary<long, int> _cells = new();
+    private bool _hasReportedTabOrder;
     private readonly RawItemCache _raw;
     private readonly List<RawItemCache.Item> _rawItems = new();
     private readonly StackReuse _stacks = new();
@@ -82,6 +84,67 @@ internal sealed class GameStorages
 
     /// <summary>Whether the player locked this item in the bag (the game's L key). The game skips locked items in its bulk moves.</summary>
     public bool IsLocked(long itemId) => GameSingleton.Existing<BattleLogicWorld>()?._ItemManager?.GetItemData(itemId)?.Locked == true;
+
+    /// <summary>
+    /// How many cells a storage's grid has, from ItemManager.GetOwnerBagSize, the size the game's bag screens draw.
+    /// 0 when the game cannot say. Kept until the next Forget, since the column asks twice per read.
+    /// </summary>
+    public int CellsOf(long ownerId)
+    {
+        if (_cells.TryGetValue(ownerId, out var kept)) return kept;
+
+        var items = GameSingleton.Existing<BattleLogicWorld>()?._ItemManager;
+        var size = items == null ? default : items.GetOwnerBagSize(ownerId);
+
+        return _cells[ownerId] = Math.Max(0, size.x) * Math.Max(0, size.y);
+    }
+
+    /// <summary>
+    /// The home storages from the last Read, in the order the game draws their tabs: ItemManager.CompareContainerTab,
+    /// the comparer SortContainerTabs uses, which reads the order a tab drag (TAB_REORDER) saves. Empty when the game
+    /// cannot say, and the column keeps the inventory's order.
+    /// </summary>
+    public IReadOnlyList<long> TabOrder()
+    {
+        try
+        {
+            var homes = new List<Furniture>(_furnitures.Values);
+            homes.Sort((a, b) => ItemManager.CompareContainerTab(a, b));
+
+            return homes.Select(furniture => furniture.InstanceId).ToList();
+        }
+        catch (Exception ex)
+        {
+            ReportOnce("reading the storage tab order", ref _hasReportedTabOrder, ex);
+
+            return Array.Empty<long>();
+        }
+    }
+
+    /// <summary>An item's size in cells, from the item table's Size row; 1 by 1 when the table has none.</summary>
+    public static (int Width, int Height) ItemSize(int configId)
+    {
+        var config = GameSingleton.Existing<ConfigManager>();
+        var size = config == null ? null : ItemRow(config, configId)?._Size_k__BackingField;
+
+        if (size == null || size.Count < 2) return (1, 1);
+
+        return (Math.Max(1, size[0]), Math.Max(1, size[1]));
+    }
+
+    /// <summary>
+    /// The bag's load and the most it carries, in kg. The workbench's weight line reads the same two calls
+    /// (State_Extensions_Item.GetWeight and GetBagBurden, in Reducer_Web_ToolTable.UpdateBagWeight) and shows both
+    /// in grams divided by 1000. Null when the item data is not loaded.
+    /// </summary>
+    public static (float Kg, float MaxKg)? BagWeight(long bagOwnerId)
+    {
+        var state = GameSingleton.Existing<ReduxUISystem>()?.GetData<State_Data_Item>(ItemDataType);
+
+        if (state == null) return null;
+
+        return (State_Extensions_Item.GetWeight(state, bagOwnerId) / 1000f, State_Extensions_Item.GetBagBurden(state, bagOwnerId) / 1000f);
+    }
 
     /// <summary>
     /// The home's storages and stacks. Without clocks the spoil clocks and days left are not read: a station's list
@@ -197,6 +260,7 @@ internal sealed class GameStorages
         _furnitures.Clear();
         _clocks.Clear();
         _daysLeft.Clear();
+        _cells.Clear();
     }
 
     /// <summary>

@@ -22,7 +22,7 @@ namespace StorageHub;
 public sealed class Plugin : BasePlugin
 {
     private const string Guid = "com.dev.survivallog.storagehub";
-    private const string Version = "0.17.19";
+    private const string Version = "0.18.0";
 
     /// <summary>The oldest Exiled's Toolkit the mod loads with: its shared helpers, toasts, live settings, UI size and typing check all come from it.</summary>
     private const string ToolkitGuid = "com.dev.survivallog.exiledtoolkit";
@@ -50,6 +50,9 @@ public sealed class Plugin : BasePlugin
         var isStorageTabsOn = Config.Bind("Stations", "StorageTabs", true,
             "At the stove, rat cage, brewing barrel, dye vat, shredder, ration press, drone trade and workbench, add a bag tab for every home storage holding something the station can use, next to the game's storage tabs. At home, opening a storage, the neighbor's basket or the car trunk also gives every home storage a tab above your bag, empty or not. Default: on.\n" +
             "在灶台、鼠笼、酿酒桶、染料桶、粉碎机、口粮压制机、无人机交易和工作台的背包标签旁，为每个放着这里能用的物品的家中储物家具加一个标签，和游戏原本的储物标签并列。在家里打开储物家具、邻居的篮子或小汽车后备箱时，每个家中储物家具也都会在背包上方有一个标签，空的也有。默认开启。");
+        var isBagColumnOn = Config.Bind("Stations", "BagColumn", true,
+            "Lets the new Cooking Hub and Crafting Hub screens show your bag and every home storage in one column beside the stove and the workbench, where you can search, sort and move items. It does nothing until one of those screens is turned on. Default: on.\n" +
+            "让 Cooking Hub 和 Crafting Hub 的新界面在灶台和工作台旁显示一栏，里面有背包和所有家中储物家具，可以搜索、整理和移动物品。只有打开其中一个新界面时才会生效。默认开启。");
         var log = new ModLog(Log, "storage-hub.log");
         var hooks = new PatchKit(new Harmony(Guid), log.Write);
 
@@ -66,9 +69,9 @@ public sealed class Plugin : BasePlugin
 
         LiveSettings.Watch(() =>
         {
-            session.Use(toggleKey.Value, isVerbose.Value, isKeepOn.Value, isHomeListOn.Value);
-            log.Write($"toggle key {toggleKey.Value}, verbose {isVerbose.Value}, keep list {isKeepOn.Value}, home storage list {isHomeListOn.Value}");
-        }, toggleKey, isVerbose, isKeepOn, isHomeListOn);
+            session.Use(toggleKey.Value, isVerbose.Value, isKeepOn.Value, isHomeListOn.Value, isBagColumnOn.Value);
+            log.Write($"toggle key {toggleKey.Value}, verbose {isVerbose.Value}, keep list {isKeepOn.Value}, home storage list {isHomeListOn.Value}, bag column {isBagColumnOn.Value}");
+        }, toggleKey, isVerbose, isKeepOn, isHomeListOn, isBagColumnOn);
 
         LiveSettings.Watch(isStorageTabsOn, isOn =>
         {

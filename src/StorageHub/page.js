@@ -174,7 +174,30 @@
     homeShutTip: 'Close the home storage list',
     scopeUsableTip: 'Show only what this station can use',
     scopeAllTip: 'Show everything in your storages',
-    homeItemTip: '{0} in {1}'
+    homeItemTip: '{0} in {1}',
+    colSlots: 'Slots',
+    colMergedTip: 'Same items share one tile. Click to show each slot.',
+    colSlotsTip: 'Each stack shows in its own slot. Click to put the same items on one tile.',
+    colSort: 'Sort',
+    colSortTip: 'Sort the items here',
+    colWeight: '{0} / {1} kg',
+    colSlotsUsed: '{0} / {1} slots',
+    colRowTip: '{0} of {1} slots used',
+    colDays: '{0}d',
+    colHours: '{0}h',
+    colHint: 'Drag or right click to move items.',
+    colFill: 'Fill bag',
+    colMoveTo: 'Move to',
+    colOne: 'One',
+    colAll: 'All {0}',
+    colAmountTip: 'How many to move',
+    colFull: 'Full',
+    colHas: 'Has {0}',
+    colTagged: 'Tagged',
+    colFree: '{0} free',
+    colEmpty: 'Nothing in here.',
+    colNoRot: 'Nothing is about to spoil.',
+    colClearTip: 'Unselect this item'
   };
 
   function words() {
@@ -1774,6 +1797,9 @@
 
     if (!data || !home.station || data.kind !== home.station.kind) return;
 
+    // A bag column on this page shows the storages itself, so the Home tab stays away.
+    if (col && col.doc === home.doc) return;
+
     // Out exploring the Home tab goes, and the inventory's window takes its place.
     if (!!data.away !== home.isAway) {
       home.isAway = !!data.away;
@@ -1813,6 +1839,13 @@
       home.frame = found.frame;
       home.doc = found.doc;
       home.askedAt = 0;
+    }
+
+    if (col && col.doc === found.doc) {
+      hideHome();
+      removeHomeTab();
+
+      return;
     }
 
     if (isInventory()) keepPop();
@@ -1879,6 +1912,12 @@
   // The trailing 1 tells the plugin this page still holds the list it last sent for these tabs, so an unchanged list
   // is not sent again.
   function askStation() {
+    if (col && col.doc === home.doc) {
+      colAsk(col);
+
+      return;
+    }
+
     var hasList = !!home.data && home.shownTabs === tabOwners().join(',');
 
     home.askedAt = Date.now();
@@ -3268,7 +3307,1619 @@
     } catch (e) {}
   }
 
-  window.__storagehub = { open: open, setData: setData, close: close, status: status, catalog: catalog, station: station, openPop: openPop, closePop: shutPop, live: live };
+  // ---- The bag column ----
+  //
+  // Cooking Hub and Crafting Hub ask for it through window.__slbagcolumn and hand it an empty element in the stove's or
+  // the workbench's page. Down the left it lists Home, the bag and every home storage; beside that it shows the one
+  // picked. The plugin sends only what changed (column()). The column draws at most once a frame, only the parts marked
+  // dirty, and keeps one node per row or tile by key, so a redraw writes only the values that changed.
+  var COLUMN_KINDS = { cooking: true, workbench: true };
+  // Rows and tiles built at first; more are built when the marker under them scrolls into view.
+  var COL_BATCH = 40;
+  var COL_DRAG_PX = 6;
+  // Food with this many hours left or fewer shows how long it has, and is in Rotting soon.
+  var COL_ROT_HOURS = 720;
+  var COL_STYLE_ID = 'slbc-style';
+  var COL_NO_ITEM = ['', null, 1, 1, false];
+  var COL_HOME = homeIcon('#ffe3a0');
+  var COL_BAG = colIcon('M9 3h6v3h3l2 15H4L6 6h3zm2 2v1h2V5z');
+  var COL_BOX = colIcon(CHEST_PATH);
+  var COL_CSS = [
+    '.slbc{position:relative;display:grid;grid-template-columns:134px 1fr;grid-template-rows:auto 1fr auto;gap:6px;width:100%;height:100%;min-height:0;box-sizing:border-box;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:12px;color:#f4efe6;user-select:none}',
+    '.slbc *{box-sizing:border-box}',
+    '.slbc-top{grid-column:1/3}',
+    '.slbc-q{width:100%;height:30px;padding:0 10px;border-radius:6px;border:1px solid #ffffff1c;background:#0000004d;color:#f4efe6;font:inherit;outline:none}',
+    '.slbc-q:focus{border-color:#ffc933}',
+    '.slbc-rail{grid-row:2/4;display:flex;flex-direction:column;gap:2px;min-height:0;overflow-y:auto;contain:content}',
+    '.slbc-rr{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:31px;padding:0 6px;border-radius:5px;background:#ffffff0a;color:#c6cdd2;cursor:pointer}',
+    '.slbc-rr:hover{background:#ffffff17}',
+    '.slbc-rr img{flex:none;width:20px;height:20px}',
+    '.slbc-rr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.slbc-rr b{color:#ffc933;font-size:11px}',
+    '.slbc-rr i{flex:none;width:8px;height:8px;border-radius:50%;background:#ffc933}',
+    '.slbc-rr.pin{color:#ffe3a0;font-weight:700}',
+    '.slbc-rr.nil{opacity:.4}',
+    '.slbc-rr.on{background:#dfe8ee;color:#13181c}',
+    '.slbc-rr.over{background:#ffc93340}',
+    '.slbc-bar{position:absolute;left:5px;right:5px;bottom:2px;height:2px;background:#74d162;transform-origin:0 50%}',
+    '.slbc-bar.warn{background:#ffb02e}',
+    '.slbc-bar.full{background:#ff6b57}',
+    '.slbc-pane{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}',
+    '.slbc-head{flex:none;display:flex;align-items:center;gap:6px;height:30px}',
+    '.slbc-head img{flex:none;width:20px;height:20px}',
+    '.slbc-head h3{flex:1;min-width:0;margin:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.slbc-cap{color:#a9a196;font-size:11px;white-space:nowrap}',
+    '.slbc-btn{flex:none;padding:3px 8px;border-radius:5px;border:1px solid #ffffff1c;background:#ffffff0a;color:#c6cdd2;font:inherit;font-size:11px;cursor:pointer}',
+    '.slbc-btn:hover{color:#ffc933;border-color:#ffc933}',
+    '.slbc-btn.on{background:#ffc933;border-color:#ffc933;color:#13181c}',
+    '.slbc-seg{flex:none;display:flex;gap:2px;margin:2px 0 6px}',
+    '.slbc-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 2px;border-radius:5px;border:1px solid #ffffff1c;background:#ffffff0a;color:#c6cdd2;font:inherit;font-size:11px;cursor:pointer}',
+    '.slbc-seg button:hover{color:#fff}',
+    '.slbc-seg button.on{background:#ffc93326;border-color:#ffc933;color:#ffc933}',
+    '.slbc-seg b{font-size:10px;color:#a9a196}',
+    '.slbc-body{flex:1;min-height:0;overflow-y:auto;contain:content}',
+    '.slbc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));grid-auto-rows:58px;gap:4px}',
+    '.slbc-grid.slots{grid-template-columns:repeat(auto-fill,28px);grid-auto-rows:28px;gap:2px;grid-auto-flow:dense}',
+    '.slbc-it{position:relative;display:flex;align-items:center;justify-content:center;border-radius:8px;border:2px solid transparent;background:#ffffff0a;contain:content;cursor:pointer}',
+    '.slbc-it:hover{background:#ffffff17}',
+    '.slbc-it img{width:44px;height:44px}',
+    '.slots .slbc-it{border-radius:4px}',
+    '.slots .slbc-it img{width:24px;height:24px}',
+    '.slbc-it b{position:absolute;top:1px;right:4px;font-size:11px;color:#f4efe6}',
+    '.slbc-it em{position:absolute;left:3px;bottom:1px;font-style:normal;font-size:10px;color:#a9a196}',
+    '.slbc-it em.bad{color:#ff6b57}',
+    '.slbc-it.need{border-color:#ffc933}',
+    '.slbc-it.sel{border-color:#fff}',
+    '.slbc-more{height:1px}',
+    '.slbc-empty{padding:16px 6px;color:#a9a196;text-align:center}',
+    '.slbc-hg{display:flex;align-items:center;gap:6px;height:28px;padding:0 4px;color:#c6cdd2;font-weight:700;cursor:pointer;contain:content}',
+    '.slbc-hg:hover{color:#fff}',
+    '.slbc-hg img{flex:none;width:16px;height:16px}',
+    '.slbc-hg span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.slbc-hg small{flex:1;color:#a9a196;font-weight:400}',
+    '.slbc-hr{display:flex;align-items:center;gap:6px;height:31px;margin-top:2px;padding:0 6px;border-radius:5px;border-left:2px solid transparent;background:#463a2c8c;cursor:pointer;contain:content}',
+    '.slbc-hr:hover{background:#5a4a388c}',
+    '.slbc-hr img{flex:none;width:24px;height:24px}',
+    '.slbc-hr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.slbc-hr b{color:#ffc933}',
+    '.slbc-hr i{flex:none;padding:1px 6px;border-radius:8px;background:#ffffff14;color:#a9a196;font-style:normal;font-size:10px}',
+    '.slbc-hr i.use{background:#74d16233;color:#74d162}',
+    '.slbc-hr i.bad{color:#ff6b57}',
+    '.slbc-hr.need{border-left-color:#ffc933}',
+    '.slbc-hr.sel{background:#dfe8ee;color:#13181c}',
+    '.slbc-foot{grid-column:2;padding-top:6px;border-top:1px solid #ffffff1c}',
+    '.slbc-acts{display:flex;flex-wrap:wrap;gap:4px}',
+    '.slbc-note{margin-top:4px;color:#a9a196;font-size:11px}',
+    '.slbc-pick{display:flex;align-items:center;gap:6px}',
+    '.slbc-pick img{flex:none;width:42px;height:42px}',
+    '.slbc-pick div{flex:1;min-width:0}',
+    '.slbc-pick h4{margin:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.slbc-pick p{margin:0;color:#a9a196;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.slbc-menu{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;padding:8px;border-radius:6px;border:1px solid #ffffff1c;background:#1b1712f5}',
+    '.slbc-mh{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px}',
+    '.slbc-mh h3{flex:1;min-width:0;margin:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.slbc-amt{width:56px;height:24px;padding:0 6px;border-radius:5px;border:1px solid #ffffff1c;background:#0000004d;color:#f4efe6;font:inherit;outline:none}',
+    '.slbc-amt:focus{border-color:#ffc933}',
+    '.slbc-pl{flex:1;min-height:0;margin-top:6px;overflow-y:auto;contain:content}',
+    '.slbc-pr{display:flex;align-items:center;gap:6px;height:30px;padding:0 6px;border-radius:5px;color:#c6cdd2;cursor:pointer}',
+    '.slbc-pr:hover{background:#ffffff17}',
+    '.slbc-pr img{flex:none;width:18px;height:18px}',
+    '.slbc-pr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.slbc-pr em{font-style:normal;font-size:11px;color:#a9a196}',
+    '.slbc-pr.best{color:#ffc933}',
+    '.slbc-pr.off{opacity:.4;cursor:default}',
+    '.slbc-ghost{position:fixed;left:0;top:0;z-index:2147483600;width:44px;height:44px;opacity:.85;pointer-events:none}'
+  ].join('');
+  // The one column up, or null.
+  var col = null;
+  var isColumnOffered = false;
+  // Icon paths turned into addresses, once each.
+  var colIcons = {};
+
+  if (window.__slbagcolumn === undefined) window.__slbagcolumn = null;
+
+  function colIcon(path) {
+    return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#c6cdd2"><path d="' + path + '"/></svg>');
+  }
+
+  // The plugin says whether the setting is on. Off takes down any column shown and tells the hubs it is gone.
+  function bagColumn(isOn) {
+    isOn = !!isOn;
+
+    if (!isOn && col) unmountColumn();
+    if (isOn === isColumnOffered) return;
+
+    isColumnOffered = isOn;
+    window.__slbagcolumn = isOn ? { v: 1, mount: mountColumn } : null;
+
+    try {
+      window.dispatchEvent(new CustomEvent('slbagcolumn'));
+    } catch (e) {}
+  }
+
+  function mountColumn(host, options) {
+    var kind = options && options.kind;
+    var station = COLUMN_KINDS[kind] ? STATION_PAGES.filter(function (page) { return page.kind === kind; })[0] : null;
+    var doc = host && host.ownerDocument;
+    var win = doc && doc.defaultView;
+
+    if (!station || !win || !isColumnOffered) return null;
+    if (col) unmountColumn();
+
+    var c = {
+      kind: kind, station: station, host: host, doc: doc, win: win, frame: colFrame(doc), options: options,
+      data: { storages: {}, json: {}, items: {}, itemJson: {}, lower: {}, order: [], bag: null, weight: null, head: '', has: false },
+      view: 'home', mode: '', isMerged: true, query: '', homeScope: 'use', need: {}, needKey: '', picked: null, folds: {},
+      nodes: {}, limit: COL_BATCH, isReset: false, railNodes: {}, menuNodes: {}, menu: null,
+      dirty: {}, raf: 0, wantAsk: false, press: null, drag: null, swallow: false, wantOwner: null, isTyping: false,
+      tip: { timer: 0, shown: null }, off: [], io: null, ui: null
+    };
+
+    col = c;
+    buildColumn(c);
+
+    // While the column is up, the page gets no Home tab of its own.
+    if (home.doc === doc) {
+      hideHome();
+      removeHomeTab();
+    }
+
+    send('column|' + kind + '|0');
+    colDirty(c, 'rail head body foot');
+
+    return {
+      need: function (configIds) { if (col === c) colNeed(c, configIds); },
+      setOwner: function (ownerId) { if (col === c) colSetOwner(c, String(ownerId)); },
+      unmount: function () { if (col === c) unmountColumn(); }
+    };
+  }
+
+  // The frame the page sits in, which the station's clicks are sent through.
+  function colFrame(doc) {
+    for (var i = 0; i < allFrames.length; i++) {
+      try {
+        if (allFrames[i].contentDocument === doc) return allFrames[i];
+      } catch (e) {}
+    }
+
+    return { contentWindow: doc.defaultView, contentDocument: doc, id: '' };
+  }
+
+  function colListen(c, target, type, fn) {
+    if (!target || !target.addEventListener) return;
+
+    target.addEventListener(type, fn);
+    c.off.push([target, type, fn]);
+  }
+
+  function colUnlisten(c, target, type, fn) {
+    c.off = c.off.filter(function (entry) {
+      if (entry[0] !== target || entry[1] !== type || entry[2] !== fn) return true;
+
+      target.removeEventListener(type, fn);
+
+      return false;
+    });
+  }
+
+  function buildColumn(c) {
+    var doc = c.doc;
+    var ui = {};
+    var root = ui.root = make(doc, 'div', 'slbc');
+    var top = make(doc, 'div', 'slbc-top');
+    var pane = make(doc, 'div', 'slbc-pane');
+    var head = make(doc, 'div', 'slbc-head');
+    var foot = ui.foot = make(doc, 'div', 'slbc-foot');
+
+    colAddStyle(doc);
+
+    // The inventory page passes clicks through to the game unless the element under the pointer is marked interactive.
+    root.setAttribute('data-interactive', '1');
+    ui.q = make(doc, 'input', 'slbc-q');
+    ui.q.setAttribute('data-act', 'search');
+    top.appendChild(ui.q);
+    ui.rail = make(doc, 'div', 'slbc-rail');
+
+    ui.headImg = colImg(doc, head);
+    ui.title = head.appendChild(make(doc, 'h3'));
+    ui.cap = head.appendChild(make(doc, 'span', 'slbc-cap'));
+    ui.merge = colButton(doc, head, 'slbc-btn', 'merge');
+    ui.sort = colButton(doc, head, 'slbc-btn', 'sort');
+    ui.seg = make(doc, 'div', 'slbc-seg');
+    ui.scopes = ['use', 'all', 'rot'].map(function (scope) {
+      var node = colButton(doc, ui.seg, '', 'scope');
+
+      node.setAttribute('data-scope', scope);
+      node.appendChild(make(doc, 'span'));
+      node.appendChild(make(doc, 'b'));
+
+      return node;
+    });
+    ui.body = make(doc, 'div', 'slbc-body');
+    ui.box = ui.body.appendChild(make(doc, 'div'));
+    ui.more = ui.body.appendChild(make(doc, 'div', 'slbc-more'));
+    ui.empty = ui.body.appendChild(make(doc, 'div', 'slbc-empty'));
+    pane.appendChild(head);
+    pane.appendChild(ui.seg);
+    pane.appendChild(ui.body);
+    ui.pane = pane;
+
+    ui.acts = foot.appendChild(make(doc, 'div', 'slbc-acts'));
+    ui.goBag = colButton(doc, ui.acts, 'slbc-btn', 'bag');
+    ui.goFloor = colButton(doc, ui.acts, 'slbc-btn', 'floor');
+    ui.fill = colButton(doc, ui.acts, 'slbc-btn', 'fill');
+    ui.note = foot.appendChild(make(doc, 'div', 'slbc-note'));
+    ui.pick = foot.appendChild(make(doc, 'div', 'slbc-pick'));
+    ui.pickImg = colImg(doc, ui.pick);
+    ui.pickText = ui.pick.appendChild(make(doc, 'div'));
+    ui.pickName = ui.pickText.appendChild(make(doc, 'h4'));
+    ui.pickWhere = ui.pickText.appendChild(make(doc, 'p'));
+    ui.use = colButton(doc, ui.pick, 'slbc-btn', 'use');
+    ui.moveTo = colButton(doc, ui.pick, 'slbc-btn', 'moveto');
+    ui.clear = colButton(doc, ui.pick, 'slbc-btn', 'clear');
+    ui.menu = null;
+
+    root.appendChild(top);
+    root.appendChild(ui.rail);
+    root.appendChild(pane);
+    root.appendChild(foot);
+    c.ui = ui;
+    c.host.appendChild(root);
+
+    ['click', 'dblclick', 'contextmenu', 'pointerdown', 'input', 'keydown', 'focusin', 'focusout', 'mouseover', 'mouseout'].forEach(function (type) {
+      colListen(c, root, type, function (e) { if (col === c) colEvent(c, type, e); });
+    });
+    // The page hears from the game whenever the bag or a storage tab changes, so that is when the column asks.
+    colListen(c, c.win, 'message', function (e) {
+      var type = e && e.data && e.data.type;
+
+      if (col === c && (type === 'WebUI_Cooking_BagMsg' || type === 'WebUI_ToolTable_BagMsg')) colAsk(c);
+    });
+
+    if (typeof c.win.IntersectionObserver === 'function') {
+      c.io = new c.win.IntersectionObserver(function (entries) {
+        if (col !== c || !entries.some(function (entry) { return entry.isIntersecting; })) return;
+
+        c.limit += COL_BATCH;
+        colDirty(c, 'body');
+      }, { root: ui.body });
+    } else {
+      c.limit = Infinity;
+    }
+  }
+
+  // The Toolkit adds styles when it has loaded; load order between the mods is not fixed, so the column can add its own.
+  function colAddStyle(doc) {
+    if (etk) {
+      etk.addStyle(doc, COL_STYLE_ID, COL_CSS);
+
+      return;
+    }
+
+    if (doc.getElementById(COL_STYLE_ID)) return;
+
+    var style = make(doc, 'style', '', COL_CSS);
+
+    style.id = COL_STYLE_ID;
+    (doc.head || doc.body).appendChild(style);
+  }
+
+  function colImg(doc, parent) {
+    var img = make(doc, 'img');
+
+    img.setAttribute('decoding', 'async');
+    img.setAttribute('draggable', 'false');
+    img.setAttribute('alt', '');
+
+    return parent.appendChild(img);
+  }
+
+  function colButton(doc, parent, className, act) {
+    var node = make(doc, 'button', className);
+
+    node.setAttribute('data-act', act);
+
+    return parent.appendChild(node);
+  }
+
+  // Safe to call twice: the second call finds nothing up.
+  function unmountColumn() {
+    var c = col;
+
+    if (!c) return;
+
+    col = null;
+
+    if (c.raf && c.win.cancelAnimationFrame) c.win.cancelAnimationFrame(c.raf);
+
+    c.raf = 0;
+    colEndDrag(c);
+    c.off.forEach(function (entry) { entry[0].removeEventListener(entry[1], entry[2]); });
+    c.off = [];
+
+    if (c.io) c.io.disconnect();
+
+    c.io = null;
+    clearTimeout(c.tip.timer);
+    removeNode(c.doc.getElementById(TIP_ID));
+
+    if (c.isTyping) send('focus|0');
+
+    removeNode(c.ui.root);
+    removeNode(c.doc.getElementById(COL_STYLE_ID));
+    send('columnClose');
+  }
+
+  function removeNode(node) {
+    if (node && node.parentNode) node.parentNode.removeChild(node);
+  }
+
+  // ---- What the plugin sends ----
+
+  function column(data) {
+    var c = col;
+
+    if (!c || !data || data.kind !== c.kind) return;
+
+    if (!c.host.isConnected) {
+      unmountColumn();
+
+      return;
+    }
+
+    var d = c.data;
+    var isChanged = false;
+
+    (data.storages || []).forEach(function (storage) {
+      var json = JSON.stringify(storage);
+
+      if (d.json[storage.id] === json) return;
+
+      d.json[storage.id] = json;
+      d.storages[storage.id] = storage;
+      isChanged = true;
+    });
+
+    Object.keys(data.items || {}).forEach(function (cfg) {
+      var json = JSON.stringify(data.items[cfg]);
+
+      if (d.itemJson[cfg] === json) return;
+
+      d.itemJson[cfg] = json;
+      d.items[cfg] = data.items[cfg];
+      d.lower[cfg] = String(data.items[cfg][0] || '').toLowerCase();
+      isChanged = true;
+    });
+
+    var head = JSON.stringify([data.order || [], data.bag || null, data.weight || null]);
+
+    if (head !== d.head) {
+      d.head = head;
+      d.order = (data.order || []).map(String);
+      d.bag = data.bag == null ? null : String(data.bag);
+      d.weight = data.weight || null;
+      isChanged = true;
+      Object.keys(d.storages).forEach(function (id) {
+        if (d.order.indexOf(id) >= 0) return;
+
+        delete d.storages[id];
+        delete d.json[id];
+      });
+    }
+
+    d.has = true;
+
+    if (!isChanged && !data.full) return;
+
+    if (c.wantOwner && d.storages[c.wantOwner]) {
+      colOpen(c, c.wantOwner);
+      c.wantOwner = null;
+    }
+
+    if (c.view !== 'home' && !d.storages[c.view]) colOpen(c, 'home');
+    if (c.picked && colUnits(c, c.picked.from, c.picked.cfg) === 0) colPick(c, null);
+
+    colDirty(c, 'rail head body foot menu');
+  }
+
+  function ranks(data) {
+    var c = col;
+
+    if (!c || !c.menu || !data || String(data.cfg) !== c.menu.cfg || String(data.from) !== c.menu.from) return;
+
+    c.menu.list = (data.list || []).map(function (row) { return [String(row[0]), row[1], row[2]]; });
+    colDirty(c, 'menu');
+  }
+
+  // ---- What the hub calls ----
+
+  function colNeed(c, configIds) {
+    var set = {};
+
+    (configIds || []).forEach(function (id) {
+      if (isFinite(Number(id))) set[String(Number(id))] = true;
+    });
+
+    var key = Object.keys(set).sort().join(',');
+
+    if (key === c.needKey) return;
+
+    c.needKey = key;
+    c.need = set;
+    colDirty(c, 'rail body');
+  }
+
+  function colSetOwner(c, ownerId) {
+    if (c.data.storages[ownerId]) colOpen(c, ownerId);
+    else c.wantOwner = ownerId;
+  }
+
+  // ---- Drawing ----
+
+  // names: the parts to draw at the next frame, among rail, head, body, foot and menu.
+  function colDirty(c, names) {
+    names.split(' ').forEach(function (name) { c.dirty[name] = true; });
+    colSchedule(c);
+  }
+
+  function colAsk(c) {
+    c.wantAsk = true;
+    colSchedule(c);
+  }
+
+  function colSchedule(c) {
+    if (c.raf || col !== c) return;
+
+    c.raf = c.win.requestAnimationFrame(function () {
+      c.raf = 0;
+
+      if (col === c) colDraw(c);
+    });
+  }
+
+  function colDraw(c) {
+    if (!c.host.isConnected) {
+      unmountColumn();
+
+      return;
+    }
+
+    if (c.wantAsk) {
+      c.wantAsk = false;
+      send('column|' + c.kind + '|' + (c.data.has ? '1' : '0'));
+    }
+
+    var dirty = c.dirty;
+
+    c.dirty = {};
+
+    if (dirty.rail) colDrawRail(c);
+    if (dirty.head) colDrawHead(c);
+    if (dirty.body) colDrawBody(c);
+    if (dirty.foot) colDrawFoot(c);
+    if (dirty.menu) colDrawMenu(c);
+  }
+
+  // Each write remembers what it wrote on the node, so writing the same value again touches nothing.
+  function colMemo(node) {
+    return node.__slbc || (node.__slbc = {});
+  }
+
+  function colText(node, text) {
+    var memo = colMemo(node);
+
+    text = text == null ? '' : String(text);
+
+    if (memo.text === text) return;
+
+    memo.text = text;
+    node.textContent = text;
+  }
+
+  function colClass(node, className) {
+    var memo = colMemo(node);
+
+    if (memo.className === className) return;
+
+    memo.className = className;
+    node.className = className;
+  }
+
+  // A null value takes the attribute away.
+  function colAttr(node, name, value) {
+    var memo = colMemo(node);
+    var key = 'a:' + name;
+
+    value = value == null ? null : String(value);
+
+    if (memo[key] === value) return;
+
+    memo[key] = value;
+
+    if (value === null) node.removeAttribute(name);
+    else node.setAttribute(name, value);
+  }
+
+  function colStyle(node, name, value) {
+    var memo = colMemo(node);
+    var key = 's:' + name;
+
+    if (memo[key] === value) return;
+
+    memo[key] = value;
+    node.style[name] = value;
+  }
+
+  function colShow(node, isShown) {
+    colStyle(node, 'display', isShown ? '' : 'none');
+  }
+
+  function colTip(node, text, title) {
+    colAttr(node, 'data-tip', text || null);
+    colAttr(node, 'data-tip-title', text && title ? title : null);
+  }
+
+  function colItemTip(node, cfg, name, body) {
+    colAttr(node, 'data-slip-item', cfg);
+    colAttr(node, 'data-item-name', name);
+    colAttr(node, 'data-item-tip', body);
+  }
+
+  // Draws list in box: a node per entry key, built by build and brought up to date by fill, in list order. A built
+  // entry that is not on (a search hides it) is hidden; one not built yet is skipped. At most limit entries that are on
+  // are built; the rest wait for the marker under the list. Nodes whose key is gone are removed. Returns whether some
+  // entries that are on were left unbuilt.
+  function drawList(c, box, nodes, list, limit, build, fill) {
+    var seen = {};
+    var prev = null;
+    var shown = 0;
+    var hasMore = false;
+
+    for (var i = 0; i < list.length; i++) {
+      var entry = list[i];
+      var node = nodes[entry.key];
+
+      seen[entry.key] = true;
+
+      if (!node) {
+        if (!entry.on) continue;
+
+        if (shown >= limit) {
+          hasMore = true;
+          continue;
+        }
+
+        node = nodes[entry.key] = build(c, entry);
+      }
+
+      if (entry.on) shown++;
+
+      fill(c, node, entry);
+      colShow(node, entry.on);
+
+      var at = prev ? prev.nextElementSibling : box.firstElementChild;
+
+      if (at !== node) box.insertBefore(node, at);
+
+      prev = node;
+    }
+
+    Object.keys(nodes).forEach(function (key) {
+      if (seen[key]) return;
+
+      removeNode(nodes[key]);
+      delete nodes[key];
+    });
+
+    return hasMore;
+  }
+
+  function colIconUrl(icon) {
+    if (!icon) return null;
+
+    var url = colIcons[icon];
+
+    if (url !== undefined) return url;
+
+    try {
+      url = new URL(icon, location.href).href;
+    } catch (e) {
+      url = icon;
+    }
+
+    colIcons[icon] = url;
+
+    return url;
+  }
+
+  function colItem(c, cfg) {
+    return c.data.items[cfg] || COL_NO_ITEM;
+  }
+
+  function colMatches(c, cfg) {
+    return !c.query || (c.data.lower[cfg] || '').indexOf(c.query) >= 0;
+  }
+
+  function colName(c, id) {
+    var storage = c.data.storages[id];
+
+    if (id === 'home') return say('homeTab');
+    if (!storage) return '';
+
+    return storage.isBag ? say('homeBag') : storage.name;
+  }
+
+  function colStorageIcon(c, id) {
+    var storage = c.data.storages[id];
+
+    if (id === 'home') return COL_HOME;
+
+    return storage && storage.isBag ? COL_BAG : COL_BOX;
+  }
+
+  // How many of an item a place holds.
+  function colUnits(c, id, cfg) {
+    var storage = c.data.storages[id];
+    var units = 0;
+
+    if (!storage) return 0;
+
+    storage.stacks.forEach(function (stack) {
+      if (String(stack[1]) === cfg) units += stack[2];
+    });
+
+    return units;
+  }
+
+  // "3d" for food with a month or less left, "5h" under a day, the spoiled word once it has gone bad.
+  function colFresh(hours) {
+    if (hours == null || hours > COL_ROT_HOURS) return '';
+    if (hours < 0) return say('rotSpoiled');
+    if (hours < DAY_HOURS) return say('colHours', hours);
+
+    return say('colDays', Math.floor(hours / DAY_HOURS));
+  }
+
+  function colIsPicked(c, from, key) {
+    return !!c.picked && c.picked.from === from && c.picked.key === key;
+  }
+
+  // ---- The storage list ----
+
+  function colDrawRail(c) {
+    var list = [{ key: 'home', on: true }].concat(c.data.order.map(function (id) { return { key: id, on: !!c.data.storages[id] }; }));
+
+    drawList(c, c.ui.rail, c.railNodes, list, Infinity, colBuildRail, colFillRail);
+  }
+
+  function colBuildRail(c, entry) {
+    var doc = c.doc;
+    var node = make(doc, 'div', 'slbc-rr');
+    var storage = c.data.storages[entry.key];
+
+    node.__img = colImg(doc, node);
+    node.__name = node.appendChild(make(doc, 'span'));
+    node.__count = node.appendChild(make(doc, 'b'));
+    node.__dot = node.appendChild(make(doc, 'i'));
+    node.__bar = node.appendChild(make(doc, 'div', 'slbc-bar'));
+    node.setAttribute('data-act', 'rail');
+    node.setAttribute('data-id', entry.key);
+
+    if (entry.key !== 'home') node.setAttribute('data-drop', '1');
+    if (storage && !storage.isBag) node.setAttribute('data-drag', 'rail');
+
+    return node;
+  }
+
+  function colFillRail(c, node, entry) {
+    var id = entry.key;
+    var storage = c.data.storages[id];
+    var isPinned = id === 'home' || !!(storage && storage.isBag);
+    var units = storage ? colRailUnits(c, storage) : -1;
+    var cells = storage && storage.cells ? storage.cells : [0, 0];
+    var full = cells[1] > 0 ? Math.min(1, cells[0] / cells[1]) : 0;
+    var name = colName(c, id);
+
+    colAttr(node.__img, 'src', colStorageIcon(c, id));
+    colText(node.__name, name);
+    colText(node.__count, units > 0 ? units : '');
+    colShow(node.__dot, units < 0 && !!storage && colHasNeed(c, storage));
+    colShow(node.__bar, cells[1] > 0);
+    colStyle(node.__bar, 'transform', 'scaleX(' + full.toFixed(3) + ')');
+    colClass(node.__bar, 'slbc-bar' + (full > 0.9 ? ' full' : full > 0.7 ? ' warn' : ''));
+    colClass(node, 'slbc-rr' + (isPinned ? ' pin' : '') + (units === 0 ? ' nil' : '') + (c.view === id ? ' on' : ''));
+    colTip(node, cells[1] > 0 ? say('colRowTip', cells[0], cells[1]) : '', name);
+  }
+
+  // While searching, how many matching units a place holds; with an item picked, how many of it; else -1.
+  function colRailUnits(c, storage) {
+    if (!c.query && !c.picked) return -1;
+
+    var units = 0;
+
+    storage.stacks.forEach(function (stack) {
+      var cfg = String(stack[1]);
+
+      if (c.query ? colMatches(c, cfg) : cfg === c.picked.cfg) units += stack[2];
+    });
+
+    return units;
+  }
+
+  function colHasNeed(c, storage) {
+    if (!c.needKey) return false;
+
+    return storage.stacks.some(function (stack) { return c.need[String(stack[1])]; });
+  }
+
+  // ---- The header over the open storage ----
+
+  function colDrawHead(c) {
+    var ui = c.ui;
+    var d = c.data;
+    var isHome = c.view === 'home';
+    var storage = d.storages[c.view];
+    var cap = '';
+
+    if (isHome) cap = say('storages', d.order.filter(function (id) { return id !== d.bag; }).length);
+    else if (storage && storage.isBag && d.weight) cap = say('colWeight', Number(d.weight[0]).toFixed(1), Number(d.weight[1]).toFixed(1));
+    else if (storage && storage.cells && storage.cells[1] > 0) cap = say('colSlotsUsed', storage.cells[0], storage.cells[1]);
+
+    colAttr(ui.headImg, 'src', colStorageIcon(c, c.view));
+    colText(ui.title, colName(c, c.view));
+    colText(ui.cap, cap);
+    colShow(ui.seg, isHome);
+    colShow(ui.merge, !isHome);
+    colShow(ui.sort, !isHome && colCanReach(c, c.view));
+    colText(ui.merge, say('colSlots'));
+    colClass(ui.merge, 'slbc-btn' + (c.isMerged ? '' : ' on'));
+    colTip(ui.merge, say(c.isMerged ? 'colMergedTip' : 'colSlotsTip'));
+    colText(ui.sort, say('colSort'));
+    colTip(ui.sort, say('colSortTip'));
+
+    if (!isHome) return;
+
+    var counts = colScopeCounts(c);
+    var labels = [say(c.station.scope), say('scopeAll'), say('rotView')];
+
+    ui.scopes.forEach(function (node, i) {
+      var scope = node.getAttribute('data-scope');
+
+      colClass(node, c.homeScope === scope ? 'on' : '');
+      colText(node.firstElementChild, labels[i]);
+      colText(node.lastElementChild, counts[scope]);
+    });
+  }
+
+  // Rows in each Home view: kinds per storage for the first two, stacks about to spoil for Rotting soon.
+  function colScopeCounts(c) {
+    var d = c.data;
+    var counts = { use: 0, all: 0, rot: 0 };
+
+    d.order.forEach(function (id) {
+      var storage = d.storages[id];
+      var seen = {};
+
+      if (!storage) return;
+
+      storage.stacks.forEach(function (stack) {
+        var cfg = String(stack[1]);
+
+        if (stack[3] != null && stack[3] <= COL_ROT_HOURS) counts.rot++;
+        if (storage.isBag || seen[cfg]) return;
+
+        seen[cfg] = true;
+        counts.all++;
+
+        if (colItem(c, cfg)[4]) counts.use++;
+      });
+    });
+
+    return counts;
+  }
+
+  // Whether the station's page can show this place, so its items can be clicked in or sorted there.
+  function colCanReach(c, id) {
+    colBind(c);
+
+    return id === c.data.bag || tabOwners().indexOf(id) >= 0;
+  }
+
+  // ---- The open storage, or the Home list ----
+
+  function colDrawBody(c) {
+    var ui = c.ui;
+    var mode = c.view === 'home' ? 'home' : c.isMerged ? 'grid' : 'slots';
+
+    if (mode !== c.mode) {
+      c.mode = mode;
+      c.isReset = true;
+    }
+
+    if (c.isReset) {
+      c.isReset = false;
+      ui.box.textContent = '';
+      c.nodes = {};
+      c.limit = c.io ? COL_BATCH : Infinity;
+      ui.body.scrollTop = 0;
+    }
+
+    colClass(ui.box, mode === 'home' ? 'slbc-home' : mode === 'grid' ? 'slbc-grid' : 'slbc-grid slots');
+
+    var list = mode === 'home' ? colHomeList(c) : colGridList(c, mode === 'slots');
+    var hasMore = drawList(c, ui.box, c.nodes, list, c.limit, mode === 'home' ? colBuildHome : colBuildTile, mode === 'home' ? colFillHome : colFillTile);
+    var isEmpty = !list.some(function (entry) { return entry.on; });
+
+    colShow(ui.more, hasMore);
+    colShow(ui.empty, isEmpty);
+    colText(ui.empty, isEmpty ? colEmptyText(c, mode) : '');
+
+    // Watched again after each draw that left some unbuilt, so a marker still in view builds the next batch.
+    if (hasMore && c.io) {
+      c.io.unobserve(ui.more);
+      c.io.observe(ui.more);
+    }
+  }
+
+  function colEmptyText(c, mode) {
+    if (!c.data.has) return say('homeLoading');
+    if (c.query) return say('homeNoMatch');
+    if (mode !== 'home') return say('colEmpty');
+    if (c.homeScope === 'rot') return say('colNoRot');
+
+    return say(c.homeScope === 'use' ? 'homeNone' : 'homeEmpty');
+  }
+
+  // One tile per kind of item, with the stacks' units summed and the soonest spoil time; or one per stack, sized to
+  // the cells it takes.
+  function colGridList(c, isSlots) {
+    var storage = c.data.storages[c.view];
+    var list = [];
+    var byCfg = {};
+
+    if (!storage) return list;
+
+    storage.stacks.forEach(function (stack) {
+      var cfg = String(stack[1]);
+      var entry = isSlots ? null : byCfg[cfg];
+
+      if (!entry) {
+        var item = colItem(c, cfg);
+
+        entry = { key: (isSlots ? 's' + stack[0] : 'c' + cfg), cfg: cfg, itemId: String(stack[0]), count: 0, hours: null, w: item[2], h: item[3], on: colMatches(c, cfg), isSlot: isSlots };
+        list.push(entry);
+
+        if (!isSlots) byCfg[cfg] = entry;
+      }
+
+      entry.count += stack[2];
+
+      if (stack[3] != null && (entry.hours == null || stack[3] < entry.hours)) entry.hours = stack[3];
+    });
+
+    return list;
+  }
+
+  // A tile is four elements: the box, the icon, the count and the spoil tag.
+  function colBuildTile(c, entry) {
+    var doc = c.doc;
+    var node = make(doc, 'div', 'slbc-it');
+
+    node.__img = colImg(doc, node);
+    node.__count = node.appendChild(make(doc, 'b'));
+    node.__fresh = node.appendChild(make(doc, 'em'));
+    node.setAttribute('data-act', 'tile');
+    node.setAttribute('data-drag', 'item');
+    node.setAttribute('data-key', entry.key);
+    node.setAttribute('data-cfg', entry.cfg);
+
+    return node;
+  }
+
+  function colFillTile(c, node, entry) {
+    var item = colItem(c, entry.cfg);
+
+    colAttr(node, 'data-id', c.view);
+    colAttr(node, 'data-item', entry.itemId);
+    colAttr(node, 'data-count', entry.isSlot ? entry.count : 0);
+    colAttr(node.__img, 'src', colIconUrl(item[1]));
+    colText(node.__count, entry.count > 1 ? entry.count : '');
+    colText(node.__fresh, colFresh(entry.hours));
+    colClass(node.__fresh, entry.hours != null && entry.hours < 0 ? 'bad' : '');
+    colClass(node, 'slbc-it' + (c.need[entry.cfg] ? ' need' : '') + (colIsPicked(c, c.view, entry.key) ? ' sel' : ''));
+    colStyle(node, 'gridColumn', entry.isSlot ? 'span ' + Math.max(1, entry.w) : '');
+    colStyle(node, 'gridRow', entry.isSlot ? 'span ' + Math.max(1, entry.h) : '');
+    colItemTip(node, entry.cfg, item[0], say('homeItemTip', entry.count, colName(c, c.view)));
+  }
+
+  // The Home list: each storage but the bag with its items, for the station or everything; or Rotting soon, every
+  // place with food that spoils within a month, soonest first.
+  function colHomeList(c) {
+    var d = c.data;
+    var list = [];
+
+    if (c.homeScope === 'rot') return colRotList(c);
+
+    d.order.forEach(function (id) {
+      var storage = d.storages[id];
+
+      if (!storage || storage.isBag) return;
+
+      var head = { key: 'g' + id, type: 'g', id: id, kinds: 0, on: false };
+      var rows = [];
+      var byCfg = {};
+
+      storage.stacks.forEach(function (stack) {
+        var cfg = String(stack[1]);
+        var row = byCfg[cfg];
+
+        if (c.homeScope === 'use' && !colItem(c, cfg)[4]) return;
+
+        if (!row) {
+          row = byCfg[cfg] = { key: 'r' + id + '|' + cfg, type: 'r', id: id, cfg: cfg, itemId: String(stack[0]), count: 0, hours: null, on: colMatches(c, cfg) };
+          rows.push(row);
+
+          if (row.on) head.kinds++;
+        }
+
+        row.count += stack[2];
+      });
+
+      head.on = head.kinds > 0;
+
+      if (head.on || rows.length > 0) list.push(head);
+      if (!c.folds[id]) Array.prototype.push.apply(list, rows);
+    });
+
+    return list;
+  }
+
+  function colRotList(c) {
+    var d = c.data;
+    var rows = [];
+    var list = [];
+    var heads = {};
+
+    d.order.forEach(function (id) {
+      var storage = d.storages[id];
+
+      if (!storage) return;
+
+      storage.stacks.forEach(function (stack) {
+        if (stack[3] == null || stack[3] > COL_ROT_HOURS) return;
+
+        var cfg = String(stack[1]);
+
+        rows.push({ key: 't' + stack[0], type: 't', id: id, cfg: cfg, itemId: String(stack[0]), count: stack[2], hours: stack[3], on: colMatches(c, cfg) });
+      });
+    });
+
+    rows.sort(function (a, b) { return a.hours - b.hours; });
+    rows.forEach(function (row) {
+      var label = rotGroup(row.hours);
+      var head = heads[label];
+
+      if (!head) {
+        head = heads[label] = { key: 'h' + label, type: 'h', label: label, kinds: 0, on: false };
+        list.push(head);
+      }
+
+      if (row.on) {
+        head.on = true;
+        head.kinds++;
+      }
+
+      list.push(row);
+    });
+
+    return list;
+  }
+
+  function colBuildHome(c, entry) {
+    var doc = c.doc;
+    var node;
+
+    if (entry.type === 'g' || entry.type === 'h') {
+      node = make(doc, 'div', 'slbc-hg');
+      node.__fold = node.appendChild(make(doc, 'span'));
+      node.__img = colImg(doc, node);
+      node.__name = node.appendChild(make(doc, 'span'));
+      node.__count = node.appendChild(make(doc, 'small'));
+      node.__open = colButton(doc, node, 'slbc-btn', 'open');
+
+      if (entry.type === 'g') {
+        node.setAttribute('data-act', 'fold');
+        node.setAttribute('data-id', entry.id);
+        node.__open.setAttribute('data-id', entry.id);
+      }
+
+      return node;
+    }
+
+    node = make(doc, 'div', 'slbc-hr');
+    node.__img = colImg(doc, node);
+    node.__name = node.appendChild(make(doc, 'span'));
+    node.__count = node.appendChild(make(doc, 'b'));
+    node.__tag = node.appendChild(make(doc, 'i'));
+    node.setAttribute('data-act', 'row');
+    node.setAttribute('data-drag', 'item');
+    node.setAttribute('data-key', entry.key);
+    node.setAttribute('data-id', entry.id);
+    node.setAttribute('data-cfg', entry.cfg);
+
+    return node;
+  }
+
+  function colFillHome(c, node, entry) {
+    if (entry.type === 'g' || entry.type === 'h') {
+      var isStorage = entry.type === 'g';
+
+      colShow(node.__fold, isStorage);
+      colShow(node.__img, isStorage);
+      colShow(node.__open, isStorage);
+      colText(node.__fold, isStorage ? (c.folds[entry.id] ? '\u25b8' : '\u25be') : '');
+      colText(node.__name, isStorage ? colName(c, entry.id) : entry.label);
+      colText(node.__count, say('homeItems', entry.kinds));
+
+      if (!isStorage) return;
+
+      colAttr(node.__img, 'src', COL_BOX);
+      colText(node.__open, say('homeOpen'));
+
+      return;
+    }
+
+    var item = colItem(c, entry.cfg);
+    var isRot = entry.type === 't';
+
+    colAttr(node, 'data-item', entry.itemId);
+    colAttr(node, 'data-count', 0);
+    colAttr(node.__img, 'src', colIconUrl(item[1]));
+    colText(node.__name, item[0]);
+    colText(node.__count, TIMES + entry.count);
+    colText(node.__tag, isRot ? colFresh(entry.hours) + DOT + colName(c, entry.id) : say(item[4] ? 'tagUse' : 'tagBag'));
+    colClass(node.__tag, isRot ? (entry.hours < 0 ? 'bad' : '') : item[4] ? 'use' : '');
+    colClass(node, 'slbc-hr' + (c.need[entry.cfg] ? ' need' : '') + (colIsPicked(c, entry.id, entry.key) ? ' sel' : ''));
+    colItemTip(node, entry.cfg, item[0], say('homeItemTip', entry.count, colName(c, entry.id)));
+  }
+
+  // ---- The foot: the put-away buttons, or the picked item ----
+
+  function colDrawFoot(c) {
+    var ui = c.ui;
+    var picked = c.picked;
+
+    colShow(ui.acts, !picked);
+    colShow(ui.note, !picked);
+    colShow(ui.pick, !!picked);
+    colText(ui.goBag, say('goBag'));
+    colTip(ui.goBag, say('putAwayBag'));
+    colText(ui.goFloor, say('goFloor'));
+    colTip(ui.goFloor, say('putAwayFloor'));
+    colText(ui.fill, say('colFill'));
+    colTip(ui.fill, say('fillTip'));
+    colText(ui.note, say('colHint'));
+
+    if (!picked) return;
+
+    var item = colItem(c, picked.cfg);
+    var where = c.data.order.filter(function (id) { return colUnits(c, id, picked.cfg) > 0; }).map(function (id) {
+      return say('homeItemTip', colUnits(c, id, picked.cfg), colName(c, id));
+    });
+
+    colAttr(ui.pickImg, 'src', colIconUrl(item[1]));
+    colText(ui.pickName, item[0]);
+    colText(ui.pickWhere, where.join(', '));
+    colShow(ui.use, !!item[4]);
+    colText(ui.use, say('tagUse'));
+    colText(ui.moveTo, say('colMoveTo'));
+    colText(ui.clear, TIMES);
+    colTip(ui.clear, say('colClearTip'));
+  }
+
+  // ---- Move to ----
+
+  function colBuildMenu(c) {
+    var doc = c.doc;
+    var menu = { root: make(doc, 'div', 'slbc-menu') };
+    var head = menu.root.appendChild(make(doc, 'div', 'slbc-mh'));
+
+    menu.title = head.appendChild(make(doc, 'h3'));
+    menu.one = colButton(doc, head, 'slbc-btn', 'one');
+    menu.amount = head.appendChild(make(doc, 'input', 'slbc-amt'));
+    menu.amount.setAttribute('data-act', 'amount');
+    menu.amount.setAttribute('type', 'number');
+    menu.amount.setAttribute('min', '1');
+    menu.all = colButton(doc, head, 'slbc-btn', 'all');
+    menu.shut = colButton(doc, head, 'slbc-btn', 'shut');
+    menu.list = menu.root.appendChild(make(doc, 'div', 'slbc-pl'));
+    menu.empty = menu.root.appendChild(make(doc, 'div', 'slbc-empty'));
+    c.ui.pane.appendChild(menu.root);
+
+    return menu;
+  }
+
+  function colDrawMenu(c) {
+    var m = c.menu;
+    var ui = c.ui;
+
+    if (!m) {
+      if (ui.menu) colShow(ui.menu.root, false);
+
+      return;
+    }
+
+    var menu = ui.menu || (ui.menu = colBuildMenu(c));
+    var item = colItem(c, m.cfg);
+    var rows = (m.list || []).filter(function (row) { return !!c.data.storages[row[0]]; }).map(function (row) {
+      return { key: row[0], rank: row[1], number: row[2], on: true };
+    });
+
+    colShow(menu.root, true);
+    colText(menu.title, say('colMoveTo') + DOT + item[0]);
+    colText(menu.one, say('colOne'));
+    colClass(menu.one, 'slbc-btn' + (m.amount === 'one' ? ' on' : ''));
+    colText(menu.all, say('colAll', colUnits(c, m.from, m.cfg)));
+    colClass(menu.all, 'slbc-btn' + (m.amount === 'all' ? ' on' : ''));
+    colClass(menu.amount, 'slbc-amt' + (m.amount === 'typed' ? ' on' : ''));
+    colAttr(menu.amount, 'title', say('colAmountTip'));
+    colText(menu.shut, TIMES);
+    drawList(c, menu.list, c.menuNodes, rows, Infinity, colBuildPlace, colFillPlace);
+    colShow(menu.empty, !m.list);
+    colText(menu.empty, say('homeLoading'));
+  }
+
+  function colBuildPlace(c, entry) {
+    var doc = c.doc;
+    var node = make(doc, 'div', 'slbc-pr');
+
+    node.__img = colImg(doc, node);
+    node.__name = node.appendChild(make(doc, 'span'));
+    node.__note = node.appendChild(make(doc, 'em'));
+    node.setAttribute('data-act', 'place');
+    node.setAttribute('data-id', entry.key);
+
+    return node;
+  }
+
+  function colFillPlace(c, node, entry) {
+    var note = entry.rank === 3 ? say('colTagged') : entry.rank === 2 ? say('colHas', entry.number) : entry.rank === 1 ? (entry.number > 0 ? say('colFree', entry.number) : '') : say('colFull');
+
+    colAttr(node.__img, 'src', colStorageIcon(c, entry.key));
+    colText(node.__name, colName(c, entry.key));
+    colText(node.__note, note);
+    colClass(node, 'slbc-pr' + (entry.rank > 1 ? ' best' : '') + (entry.rank === 0 ? ' off' : ''));
+  }
+
+  function colMenu(c, cfg, from) {
+    c.menu = { cfg: cfg, from: from, amount: 'all', typed: 0, list: null };
+
+    if (c.ui.menu) c.ui.menu.amount.value = '';
+
+    send('ranks|' + cfg + '|' + from);
+    colDirty(c, 'menu');
+  }
+
+  function colMoveTo(c, to) {
+    var m = c.menu;
+    var row = m && (m.list || []).filter(function (place) { return place[0] === to; })[0];
+
+    if (!row || row[1] === 0) return;
+
+    var amount = m.amount === 'one' ? 1 : m.amount === 'all' ? 0 : m.typed;
+
+    if (m.amount === 'typed' && !(amount > 0)) return;
+    if (amount >= colUnits(c, m.from, m.cfg)) amount = 0;
+
+    sendAction('move|' + m.cfg + '|' + m.from + '|' + to + '|' + amount);
+    c.menu = null;
+    colDirty(c, 'menu');
+  }
+
+  // ---- Choosing ----
+
+  function colOpen(c, id) {
+    if (id === c.view || (id !== 'home' && !c.data.storages[id])) return;
+
+    c.view = id;
+    c.menu = null;
+    c.isReset = true;
+    colDirty(c, 'rail head body menu');
+  }
+
+  // pick: { from, key, cfg, itemId }, or null to put it down. The hub hears of a change of item, not of place.
+  function colPick(c, pick) {
+    var old = c.picked;
+
+    if (!pick && !old) return;
+    if (pick && old && pick.from === old.from && pick.key === old.key) return;
+
+    c.picked = pick;
+    colDirty(c, 'rail body foot');
+
+    if (old && pick && old.cfg === pick.cfg) return;
+
+    try {
+      if (c.options.onPick) c.options.onPick(pick ? Number(pick.cfg) : 0, pick ? colItem(c, pick.cfg)[0] : '');
+    } catch (e) {}
+  }
+
+  function colPickOf(node) {
+    return { from: node.getAttribute('data-id'), key: node.getAttribute('data-key'), cfg: node.getAttribute('data-cfg'), itemId: node.getAttribute('data-item'), count: Number(node.getAttribute('data-count')) || 0 };
+  }
+
+  // ---- Using an item, the way the Home tab does ----
+
+  // The Home tab's code reads the station from home, so the column's page is made home's.
+  function colBind(c) {
+    if (home.doc === c.doc && home.station === c.station) return;
+
+    dropHome();
+    home.station = c.station;
+    home.frame = c.frame;
+    home.doc = c.doc;
+    home.askedAt = Date.now();
+  }
+
+  // A usable item goes into the station one unit at a time, or with the station's own click on the tab that shows it.
+  // Anything else, or an item in a storage the page has no tab for, is taken into the bag.
+  function colUse(c, owner, cfg, itemId) {
+    var isUsable = !!colItem(c, cfg)[4];
+    var isBag = owner === c.data.bag;
+
+    colBind(c);
+
+    var isReachable = isBag || tabOwners().indexOf(owner) >= 0;
+    var container = isUsable && isReachable ? stationContainer() : null;
+
+    if (container) send('putOne|' + cfg + '|' + owner + '|' + container);
+    else if (isUsable && isReachable) colWhenShown(c, owner, function () { clickInStation(itemId); });
+    else if (!isBag) send('takeOne|' + cfg + '|' + owner);
+
+    askStationSoon();
+  }
+
+  // Shows owner's tab in the page underneath, then runs fn. At the workbench the bag is tab 0, which has no owner.
+  function colWhenShown(c, owner, fn) {
+    var isBenchBag = c.station.model === 'tooltable' && owner === c.data.bag;
+    var startedAt = Date.now();
+
+    function isShown() {
+      return isBenchBag ? pageGlobal(c.win, 'activeLeftTab') === 0 : activeOwner() === owner;
+    }
+
+    colBind(c);
+    home.switchingUntil = startedAt + TAB_WAIT_MS;
+
+    if (!isShown()) {
+      if (isBenchBag) {
+        var switchLeftTab = pageGlobal(c.win, 'switchLeftTab');
+        var core = pageCore();
+
+        if (typeof switchLeftTab === 'function') switchLeftTab(0);
+        else if (core) core.UnitySendEvent('TAB_SWITCH', { tab: 0 });
+      } else {
+        switchTab(owner);
+      }
+    }
+
+    (function runWhenShown() {
+      if (col !== c) return;
+      if (isShown()) return fn();
+      if (Date.now() - startedAt < TAB_WAIT_MS) setTimeout(runWhenShown, TAB_POLL_MS);
+    })();
+  }
+
+  // The game's Sort button, which sorts the tab the page shows.
+  function colSort(c) {
+    var owner = c.view;
+
+    if (owner === 'home' || !colCanReach(c, owner)) return;
+
+    colWhenShown(c, owner, function () {
+      var core = pageCore();
+
+      if (core) core.UnitySendEvent('SORT_BAG');
+      askStationSoon();
+    });
+  }
+
+  // Dropping one storage's row on another's puts it in that place, through the page's own reorder event. The game keeps
+  // the order and the column shows it once the plugin sends the new one.
+  function colReorder(c, moved, onto) {
+    var list = c.data.order.filter(function (id) { return id !== c.data.bag; });
+    var from = list.indexOf(moved);
+    var at = list.indexOf(onto);
+
+    if (from < 0 || at < 0 || from === at) return;
+
+    list.splice(from, 1);
+    list.splice(at, 0, moved);
+    colBind(c);
+
+    var core = pageCore();
+
+    if (core) core.UnitySendEvent('TAB_REORDER', { moved: moved, prev: list[at - 1] || '0', next: list[at + 1] || '0' });
+
+    askStationSoon();
+  }
+
+  // ---- Events: one listener per kind on the column ----
+
+  function colEvent(c, type, e) {
+    var target = e.target;
+    var node = target && target.closest ? target.closest('[data-act]') : null;
+    var act = node && c.ui.root.contains(node) ? node.getAttribute('data-act') : '';
+
+    switch (type) {
+      case 'click':
+        if (c.swallow) {
+          c.swallow = false;
+
+          return;
+        }
+
+        colClick(c, act, node);
+        break;
+      case 'dblclick':
+        if (act === 'tile' || act === 'row') {
+          var pick = colPickOf(node);
+
+          colUse(c, pick.from, pick.cfg, pick.itemId);
+        }
+        break;
+      case 'contextmenu':
+        if (act !== 'tile' && act !== 'row') return;
+
+        if (e.preventDefault) e.preventDefault();
+
+        colPick(c, colPickOf(node));
+        colMenu(c, node.getAttribute('data-cfg'), node.getAttribute('data-id'));
+        break;
+      case 'pointerdown':
+        colHideTip(c);
+        colPress(c, e);
+        break;
+      case 'input':
+        colInput(c, act, target);
+        break;
+      case 'keydown':
+        if (target && target.tagName === 'INPUT') {
+          if (e.key === 'Escape') target.blur();
+          if (e.stopPropagation) e.stopPropagation();
+        }
+        break;
+      case 'focusin':
+      case 'focusout':
+        colTyping(c, type === 'focusin' && !!target && target.tagName === 'INPUT');
+        break;
+      case 'mouseover':
+        colOver(c, target);
+        break;
+      case 'mouseout':
+        if (!e.relatedTarget || !c.ui.root.contains(e.relatedTarget)) colHideTip(c);
+        break;
+    }
+  }
+
+  function colClick(c, act, node) {
+    var m = c.menu;
+
+    switch (act) {
+      case 'rail':
+        colOpen(c, node.getAttribute('data-id'));
+        break;
+      case 'open':
+        colOpen(c, node.getAttribute('data-id'));
+        break;
+      case 'fold':
+        c.folds[node.getAttribute('data-id')] = !c.folds[node.getAttribute('data-id')];
+        colDirty(c, 'body');
+        break;
+      case 'tile':
+      case 'row':
+        colPick(c, colPickOf(node));
+        break;
+      case 'merge':
+        c.isMerged = !c.isMerged;
+        colDirty(c, 'head body');
+        break;
+      case 'sort':
+        colSort(c);
+        break;
+      case 'scope':
+        c.homeScope = node.getAttribute('data-scope');
+        c.isReset = true;
+        colDirty(c, 'head body');
+        break;
+      case 'bag':
+        sendAction('putAwayBag');
+        break;
+      case 'floor':
+        sendAction('putAwayFloor');
+        break;
+      case 'fill':
+        flushPendingKeeps();
+        sendAction('keepFill');
+        break;
+      case 'use':
+        if (c.picked) colUse(c, c.picked.from, c.picked.cfg, c.picked.itemId);
+        break;
+      case 'moveto':
+        if (c.picked) colMenu(c, c.picked.cfg, c.picked.from);
+        break;
+      case 'clear':
+        colPick(c, null);
+        break;
+      case 'one':
+      case 'all':
+        if (!m) return;
+
+        m.amount = act;
+        colDirty(c, 'menu');
+        break;
+      case 'place':
+        colMoveTo(c, node.getAttribute('data-id'));
+        break;
+      case 'shut':
+        c.menu = null;
+        colDirty(c, 'menu');
+        break;
+    }
+  }
+
+  // Search shows and hides what is built; it builds only matches that were never drawn.
+  function colInput(c, act, target) {
+    if (act === 'search') {
+      var query = String(target.value || '').trim().toLowerCase();
+
+      if (query === c.query) return;
+
+      c.query = query;
+      colDirty(c, 'rail body');
+    } else if (act === 'amount' && c.menu) {
+      c.menu.amount = 'typed';
+      c.menu.typed = Math.floor(Number(target.value)) || 0;
+      colDirty(c, 'menu');
+    }
+  }
+
+  // The game's hotkeys must not see typing in the column's fields.
+  function colTyping(c, isTyping) {
+    if (isTyping === c.isTyping) return;
+
+    c.isTyping = isTyping;
+    send(isTyping ? 'focus|1' : 'focus|0');
+  }
+
+  function colOver(c, node) {
+    var target = tipTarget(c.doc, node);
+
+    if (target === c.tip.shown) return;
+
+    colHideTip(c);
+    c.tip.shown = target;
+
+    if (target) {
+      c.tip.timer = setTimeout(function () {
+        c.tip.timer = 0;
+
+        if (col === c) showTip(c.doc, target);
+      }, TIP_DELAY_MS);
+    }
+  }
+
+  function colHideTip(c) {
+    clearTimeout(c.tip.timer);
+    c.tip.timer = 0;
+    c.tip.shown = null;
+    hideTip(c.doc);
+  }
+
+  // ---- Dragging: listened for on the page only from a press until the button comes up ----
+
+  function colPress(c, e) {
+    var node = e.target && e.target.closest ? e.target.closest('[data-drag]') : null;
+
+    c.swallow = false;
+
+    if (e.button || !node || !c.ui.root.contains(node) || c.press) return;
+
+    c.press = { x: e.clientX, y: e.clientY, node: node, kind: node.getAttribute('data-drag'), move: null, up: null };
+    c.press.move = function (ev) { colDragMove(c, ev); };
+    c.press.up = function (ev) { colDragEnd(c, ev); };
+    colListen(c, c.doc, 'pointermove', c.press.move);
+    colListen(c, c.doc, 'pointerup', c.press.up);
+  }
+
+  function colDragMove(c, e) {
+    var press = c.press;
+
+    if (!press) return;
+
+    if (!c.drag) {
+      if (Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) < COL_DRAG_PX) return;
+
+      c.drag = { over: null, target: null, ghost: null };
+
+      if (press.kind === 'item') {
+        try {
+          c.drag.target = c.options.dropTarget ? c.options.dropTarget() : null;
+        } catch (err) {}
+
+        var img = press.node.querySelector('img');
+
+        c.drag.ghost = make(c.doc, 'img', 'slbc-ghost');
+        c.drag.ghost.setAttribute('src', img ? img.getAttribute('src') || '' : '');
+        c.doc.body.appendChild(c.drag.ghost);
+      }
+    }
+
+    if (c.drag.ghost) c.drag.ghost.style.transform = 'translate(' + (e.clientX - 22) + 'px,' + (e.clientY - 22) + 'px)';
+
+    var drop = colDropAt(c, e);
+
+    if (drop === c.drag.over) return;
+    if (c.drag.over) c.drag.over.classList.remove('over');
+    if (drop) drop.classList.add('over');
+
+    c.drag.over = drop;
+  }
+
+  // The column's storage row under the pointer, if any.
+  function colDropAt(c, e) {
+    var hit = c.doc.elementFromPoint ? c.doc.elementFromPoint(e.clientX, e.clientY) : null;
+    var drop = hit && hit.closest ? hit.closest('[data-drop]') : null;
+
+    return drop && c.ui.root.contains(drop) ? drop : null;
+  }
+
+  function colDragEnd(c, e) {
+    var press = c.press;
+    var drag = c.drag;
+
+    colEndDrag(c);
+
+    if (!press || !drag) return;
+
+    // The click that ends a drag is not a pick.
+    c.swallow = true;
+
+    var drop = colDropAt(c, e);
+    var hit = c.doc.elementFromPoint ? c.doc.elementFromPoint(e.clientX, e.clientY) : null;
+    var to = drop ? drop.getAttribute('data-id') : null;
+
+    if (press.kind === 'rail') {
+      if (to) colReorder(c, press.node.getAttribute('data-id'), to);
+
+      return;
+    }
+
+    var pick = colPickOf(press.node);
+
+    if (to && to !== pick.from) sendAction('move|' + pick.cfg + '|' + pick.from + '|' + to + '|' + pick.count);
+    else if (!to && drag.target && hit && drag.target.contains(hit)) colUse(c, pick.from, pick.cfg, pick.itemId);
+  }
+
+  function colEndDrag(c) {
+    var press = c.press;
+    var drag = c.drag;
+
+    c.press = null;
+    c.drag = null;
+
+    if (press) {
+      colUnlisten(c, c.doc, 'pointermove', press.move);
+      colUnlisten(c, c.doc, 'pointerup', press.up);
+    }
+
+    if (!drag) return;
+    if (drag.over) drag.over.classList.remove('over');
+
+    removeNode(drag.ghost);
+  }
+
+  window.__storagehub = { open: open, setData: setData, close: close, status: status, catalog: catalog, station: station, openPop: openPop, closePop: shutPop, live: live, column: column, ranks: ranks, bagColumn: bagColumn };
 
   // The station check starts first, so a HUD button that cannot be added costs only the button.
   withToolkit(function (toolkit) {

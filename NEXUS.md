@@ -15,6 +15,7 @@ Survival Log makes you open storage after storage to find something, and again t
 [*][b]Home tab at stations[/b]: at the stove, rat cage, brewing barrel, dye vat, shredder, ration press, workbench and drone trade, and at home whenever you open a storage, the neighbor's basket or the car trunk, the bag panel gets a searchable "Home" tab listing everything in your home storages, filtered to what that station uses. Click an item to put it in (one unit of a stack at the shredder, workbench and drone trade, with Stacking). In the drone trade, drag an offered item back onto the tab to take it off the offer. At an open storage or the trunk, a click puts the item in it. At the basket, what the neighbor wants right now is marked "Wanted" and listed first. The same list is the "Home storage" window in the Mods menu. With [url=https://www.nexusmods.com/survivallog/mods/81]Info Pack[/url] (optional), pointing at an item shows its tooltip. That needs Info Pack 0.8.4 or newer here and 0.8.7 or newer in the panel.[/*]
 [*][b]Storage tabs at stations[/b]: those stations also get a bag tab for every home storage holding something they can use, next to the game's storage tabs, and the workbench crafts from them too.[/*]
 [*][b]Storage tabs at home[/b]: at home, opening a storage, the neighbor's basket or the car trunk gives every home storage a tab above your bag, empty or not, so you can move things between any of them. A long row scrolls by whole tabs with the arrows or the mouse wheel, and A and D bring the chosen tab into view. When you loot out exploring, the screen looks the same as without the mod.[/*]
+[*][b]Bag column for the hubs[/b]: when Cooking Hub or Crafting Hub shows its new screen, Storage Hub fills the column beside the stove or the workbench with your bag and every home storage. Search, sort, see how full each storage is, and drag items onto a storage or right click for "Move to". Turn it off with BagColumn.[/*]
 [*][b]Drone deliveries[/b]: turn on AutoPutAway and, when a drone comes home, its cargo is put away into the tagged storages. A drone left empty no longer asks you to retrieve supplies, and the delivery counts toward events that ask you to retrieve them. A setting leaves out material racks whose robot put switch is off.[/*]
 [*][b]Tidy storages[/b]: with OrganizeOnOpen on, opening a storage packs big items toward the bottom-right and small ones usually toward the top-left, packed so there are as few wasted gaps as possible and as much room as possible for big items. Items of the same kind stay together when that costs no room. It also tops up partial stacks of the same item. The Sort button packs the same way, and so does Auto Organize in the drone trade (offered stacks keep their count).[/*]
 [/list]
@@ -42,7 +43,7 @@ Works in English, Chinese, Korean, Japanese, Russian and French. Korean, Japanes
 
 [size=5]Requirements[/size]
 [list]
-[*]Survival Log 1.2.24806. A game update can break it until the mod is updated.[/*]
+[*]Survival Log 1.2.25264. A game update can break it until the mod is updated.[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/12]BepInEx for Survival Log[/url]. Install it first.[/*]
 [*]Optional: [url=https://www.nexusmods.com/survivallog/mods/74]Stacking[/url], to take part of a stack.[/*]
 [*]Optional: [url=https://www.nexusmods.com/survivallog/mods/81]Info Pack[/url] 0.8.7 or newer, to see an item's tooltip when you point at it.[/*]
@@ -86,6 +87,7 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-StorageHu
 [*][b]设施旁的「家中」标签[/b]：在灶台、鼠笼、酿酒桶、染料桶、粉碎机、口粮压制机、工作台和无人机交易界面，以及在家里打开储物家具、邻居的篮子或小汽车后备箱时，背包面板多一个可搜索的「家中」标签，列出家里所有储物家具里的物品，并按这个设施能用的筛选。点击物品即可放进去（装了 Stacking 时，在粉碎机、工作台和无人机交易里每次放一件）。在无人机交易里，把已交出的物品拖回这个标签即可撤回。打开储物家具或后备箱时，点击物品会放进它里面。在篮子界面，邻居现在想要的物品标为「她想要」并排在最前。物品栏界面 Mods 菜单里的「家中储物」窗口也是同一个列表。装了 [url=https://www.nexusmods.com/survivallog/mods/81]Info Pack[/url]（可选）时，鼠标指向物品会显示它的提示框。这里需要 Info Pack 0.8.4 或更新版本，面板里需要 0.8.7 或更新版本。[/*]
 [*][b]设施旁的储物标签[/b]：这些设施还会为每个放着它能用的物品的家中储物家具加一个背包标签，和游戏原本的储物标签并列，工作台也会用这些标签里的材料制作。[/*]
 [*][b]家中的储物标签[/b]：在家里打开储物家具、邻居的篮子或小汽车后备箱时，每个家中储物家具都会在背包上方有一个标签，空的也有，方便在它们之间搬东西。标签太多时，用箭头或鼠标滚轮按整个标签滚动，按 A 和 D 切换时会自动滚到选中的标签。外出探索时，搜刮界面保持游戏原样。[/*]
+[*][b]给 Hub 用的背包栏[/b]：Cooking Hub 或 Crafting Hub 打开新界面时，Storage Hub 会在灶台或工作台旁显示一栏，里面有背包和所有家中储物家具。可以搜索、整理、查看每个储物家具装了多满，把物品拖到储物家具上，或右键选「移到」。用 BagColumn 关闭。[/*]
 [*][b]无人机送货[/b]：开启 AutoPutAway 后，无人机回家时，它带回的物资会被放进对应标签的储物家具。卸空的无人机不会再提示你取回物资，这次送货也会计入要求取回物资的事件。有一个设置可以跳过机器人放置开关关闭的材料架。[/*]
 [*][b]整理储物家具[/b]：开启 OrganizeOnOpen 后，打开储物家具时，大件物品会被排到右下方，小件通常排到左上方。排列时尽量少留零碎空格，并给大件留出尽量多的空间。同类物品在不占用额外空间时会放在一起。它还会把同种物品未满的堆叠补满。「整理」按钮也按同样的方式排列，无人机交易里的「一键整理」也一样（已交出的堆叠数量不变）。[/*]
 [/list]
@@ -112,7 +114,7 @@ Storage Hub 不在你的存档里保存任何自己的数据，也不修改游�
 
 [size=5]前置要求[/size]
 [list]
-[*]Survival Log 1.2.24806。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
+[*]Survival Log 1.2.25264。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/12]BepInEx for Survival Log[/url]，请先安装。[/*]
 [*]可选：[url=https://www.nexusmods.com/survivallog/mods/74]Stacking[/url]，用于取出一堆中的一部分。[/*]
 [*]可选：[url=https://www.nexusmods.com/survivallog/mods/81]Info Pack[/url] 0.8.7 或更新版本，鼠标指向物品时显示它的提示框。[/*]

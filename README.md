@@ -21,6 +21,7 @@ Survival Log makes you open storage after storage to find something, and again t
   Pointing at an item in the list shows its item tooltip when Info Pack 0.8.4 or later is installed (optional). Without it you get a short tooltip with the count and the storage.
 - **Storage tabs at stations**: the stove, rat cage, brewing barrel, dye vat, shredder, ration press, drone trade and workbench get a bag tab for every home storage holding something they can use, next to the game's storage tabs.
 - **Storage tabs at home**: at home, opening a storage, the neighbor's basket or the car trunk gives every home storage a tab above your bag, empty or not, each named after its storage, so you can move things between any of them. When they do not fit, the bag tab and Home stay put and the rest scroll by whole tabs with the arrows or the mouse wheel, and A and D bring the chosen tab into view. When you loot out exploring, the screen looks the same as without the mod.
+- **Bag column for the hubs**: when Cooking Hub or Crafting Hub shows its new screen at the stove or the workbench, Storage Hub fills the column beside it. It lists Home, your bag and every home storage, each with a bar for how full it is. A yellow dot marks a storage that has something the chosen recipe needs. Open one to see its items, merged into one tile per item or in its real slots, with search and Sort. Drag an item onto a storage to move it, or right click it for "Move to", which lists the best storages first. Drag a storage to change the order, and the game keeps it. Turn it off with `BagColumn`.
 - **Scrolling mouse slots**: the rat cage's mouse slots scroll past three rows, instead of the whole screen shrinking to fit a big cage.
 - **Drone deliveries**: turn on `AutoPutAway` and, when a drone comes home, what it brought is put away into the storages tagged for it.
 - **Tidy storages**: turn on `OrganizeOnOpen` and opening a storage tidies it. Big items go toward the bottom-right and small ones usually toward the top-left, packed so there are as few wasted gaps as possible and as much room as possible for big items. Items of the same kind stay together when that costs no room. Partial stacks of the same item are topped up from each other first. The game's Sort button packs the same way.
@@ -166,7 +167,7 @@ Before a tidy, partial stacks of the same item are topped up from each other. A 
 
 ## Requirements
 
-- Survival Log 1.2.24806. Built for this version. A game update can break it until the mod is updated.
+- Survival Log 1.2.25264. Built for this version. A game update can break it until the mod is updated.
 - The [BepInEx Pack for Survival Log](https://www.nexusmods.com/survivallog/mods/12), the BepInEx 6 (IL2CPP) build for the game.
 - Optional: [Stacking](https://www.nexusmods.com/survivallog/mods/74). With it, the panel can take part of a stack and "Fill bag from storage" takes just the amount short.
 - Optional: [Info Pack](https://www.nexusmods.com/survivallog/mods/81) 0.8.7 or newer, for its item tooltips in the panel.
@@ -195,7 +196,7 @@ The keep list is not in that file. Change it in the panel ("Keep in bag").
 
 Built against BepInEx `6.0.0-be.788`.
 
-Check `BepInEx\LogOutput.log` for a line starting `===== Storage Hub 0.17.19 started`. The lines after it name the toggle key and whether verbose logging and the keep list are on, say which game hooks went in, how the tidy and delivery settings are set, and, when a keep list was found, how many items it holds. A hook that failed gets a line starting `could not hook`, which says what will not work. A setting changed on the Mods screen writes its line again.
+Check `BepInEx\LogOutput.log` for a line starting `===== Storage Hub 0.18.0 started`. The lines after it name the toggle key and whether verbose logging and the keep list are on, say which game hooks went in, how the tidy and delivery settings are set, and, when a keep list was found, how many items it holds. A hook that failed gets a line starting `could not hook`, which says what will not work. A setting changed on the Mods screen writes its line again.
 
 The same lines are in `BepInEx\storage-hub.log`, which survives restarts, along with every move the mod makes.
 

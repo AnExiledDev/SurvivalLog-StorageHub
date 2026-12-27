@@ -956,6 +956,141 @@
       "en": "At the stove, rat cage, brewing barrel, dye vat, shredder, ration press, drone trade and workbench, add a bag tab for every home storage holding something the station can use, next to the game's storage tabs. At home, opening a storage, the neighbor's basket or the car trunk also gives every home storage a tab above your bag, empty or not. Default: on.",
       "zh": "在灶台、鼠笼、酿酒桶、染料桶、粉碎机、口粮压制机、无人机交易和工作台的背包标签旁，为每个放着这里能用的物品的家中储物家具加一个标签，和游戏原本的储物标签并列。在家里打开储物家具、邻居的篮子或小汽车后备箱时，每个家中储物家具也都会在背包上方有一个标签，空的也有。默认开启。",
       "text": "У плиты, крысиной клетки, бочки для варки, чана для окраски, шредера, пресса для пайков, верстака и при торговле с дроном добавляет вкладку сумки для каждого домашнего хранилища, где есть что-то подходящее для станции, рядом с игровыми вкладками хранилищ. Дома, когда вы открываете хранилище, корзину соседки или багажник машины, над сумкой тоже появляется вкладка каждого домашнего хранилища, даже пустого. По умолчанию: вкл."
+    },
+    "StorageHub.Texts.MovedTo": {
+      "en": "Moved {0}.",
+      "zh": "已移动：{0}。",
+      "text": "Перемещено: {0}."
+    },
+    "StorageHub.Texts.NoRoom": {
+      "en": "No room in {0}.",
+      "zh": "{0}放不下了。",
+      "text": "Нет места: {0}."
+    },
+    "StorageHub.Texts.NoRoomRest": {
+      "en": "{0} is full, so the rest stayed.",
+      "zh": "{0}满了，剩下的留在原处。",
+      "text": "{0}: места нет, остальное осталось на месте."
+    },
+    "StorageHub.Texts.Page.colSlots": {
+      "en": "Slots",
+      "zh": "格子",
+      "text": "Ячейки"
+    },
+    "StorageHub.Texts.Page.colMergedTip": {
+      "en": "Same items share one tile. Click to show each slot.",
+      "zh": "同样的物品合在一格。点击后按真实格子显示。",
+      "text": "Одинаковые предметы собраны в одну ячейку. Нажмите, чтобы показать каждую ячейку."
+    },
+    "StorageHub.Texts.Page.colSlotsTip": {
+      "en": "Each stack shows in its own slot. Click to put the same items on one tile.",
+      "zh": "每堆物品按真实格子显示。点击后同样的物品合在一格。",
+      "text": "Каждая стопка в своей ячейке. Нажмите, чтобы собрать одинаковые предметы вместе."
+    },
+    "StorageHub.Texts.Page.colSort": {
+      "en": "Sort",
+      "zh": "一键整理",
+      "text": "Сортировать"
+    },
+    "StorageHub.Texts.Page.colSortTip": {
+      "en": "Sort the items here",
+      "zh": "整理这里的物品",
+      "text": "Отсортировать предметы здесь"
+    },
+    "StorageHub.Texts.Page.colWeight": {
+      "en": "{0} / {1} kg",
+      "zh": "{0} / {1} 公斤",
+      "text": "{0} / {1} кг"
+    },
+    "StorageHub.Texts.Page.colSlotsUsed": {
+      "en": "{0} / {1} slots",
+      "zh": "{0} / {1} 格",
+      "text": "Ячейки: {0} / {1}"
+    },
+    "StorageHub.Texts.Page.colRowTip": {
+      "en": "{0} of {1} slots used",
+      "zh": "已用 {1} 格中的 {0} 格",
+      "text": "Занято ячеек: {0} из {1}"
+    },
+    "StorageHub.Texts.Page.colDays": {
+      "en": "{0}d",
+      "zh": "{0} 天",
+      "text": "{0} д"
+    },
+    "StorageHub.Texts.Page.colHours": {
+      "en": "{0}h",
+      "zh": "{0} 小时",
+      "text": "{0} ч"
+    },
+    "StorageHub.Texts.Page.colHint": {
+      "en": "Drag or right click to move items.",
+      "zh": "拖动或右键点击物品来移动。",
+      "text": "Перетащите или нажмите правой кнопкой, чтобы переместить предметы."
+    },
+    "StorageHub.Texts.Page.colFill": {
+      "en": "Fill bag",
+      "zh": "补满背包",
+      "text": "Пополнить сумку"
+    },
+    "StorageHub.Texts.Page.colMoveTo": {
+      "en": "Move to",
+      "zh": "移到",
+      "text": "Переместить в"
+    },
+    "StorageHub.Texts.Page.colOne": {
+      "en": "One",
+      "zh": "一个",
+      "text": "Один"
+    },
+    "StorageHub.Texts.Page.colAll": {
+      "en": "All {0}",
+      "zh": "全部 {0}",
+      "text": "Все ({0})"
+    },
+    "StorageHub.Texts.Page.colAmountTip": {
+      "en": "How many to move",
+      "zh": "要移动几个",
+      "text": "Сколько переместить"
+    },
+    "StorageHub.Texts.Page.colFull": {
+      "en": "Full",
+      "zh": "已满",
+      "text": "Полно"
+    },
+    "StorageHub.Texts.Page.colHas": {
+      "en": "Has {0}",
+      "zh": "有 {0} 个",
+      "text": "Есть {0}"
+    },
+    "StorageHub.Texts.Page.colTagged": {
+      "en": "Tagged",
+      "zh": "已标记",
+      "text": "Отмечено"
+    },
+    "StorageHub.Texts.Page.colFree": {
+      "en": "{0} free",
+      "zh": "空 {0} 格",
+      "text": "Свободно: {0}"
+    },
+    "StorageHub.Texts.Page.colEmpty": {
+      "en": "Nothing in here.",
+      "zh": "这里什么都没有。",
+      "text": "Здесь пусто."
+    },
+    "StorageHub.Texts.Page.colNoRot": {
+      "en": "Nothing is about to spoil.",
+      "zh": "没有快坏的东西。",
+      "text": "Ничего скоро не испортится."
+    },
+    "StorageHub.Texts.Page.colClearTip": {
+      "en": "Unselect this item",
+      "zh": "取消选择",
+      "text": "Снять выбор"
+    },
+    "StorageHub.config.Stations.BagColumn": {
+      "en": "Lets the new Cooking Hub and Crafting Hub screens show your bag and every home storage in one column beside the stove and the workbench, where you can search, sort and move items. It does nothing until one of those screens is turned on. Default: on.",
+      "zh": "让 Cooking Hub 和 Crafting Hub 的新界面在灶台和工作台旁显示一栏，里面有背包和所有家中储物家具，可以搜索、整理和移动物品。只有打开其中一个新界面时才会生效。默认开启。",
+      "text": "Новые экраны Cooking Hub и Crafting Hub показывают сумку и все домашние хранилища в одной колонке рядом с плитой и верстаком. Там можно искать, сортировать и перемещать предметы. Ничего не делает, пока один из этих экранов не включён. По умолчанию: вкл."
     }
   }
 }

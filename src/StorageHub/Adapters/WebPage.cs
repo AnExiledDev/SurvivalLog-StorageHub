@@ -56,6 +56,15 @@ internal sealed class WebPage
     /// <summary>The home storage list beside a station; "null" tells the page the list is turned off. False when it could not be sent.</summary>
     public bool Station(string stationJson) => _script.Call($"station({stationJson})");
 
+    /// <summary>What changed for the bag column beside the stove or the workbench. False when it could not be sent.</summary>
+    public bool Column(string columnJson) => _script.Call($"column({columnJson})");
+
+    /// <summary>The best places to move one item to, for the bag column's Move to menu.</summary>
+    public bool Ranks(string ranksJson) => _script.Call($"ranks({ranksJson})");
+
+    /// <summary>Whether the bag column is offered to the stove and workbench pages; off takes down any column shown.</summary>
+    public bool BagColumn(bool isOn) => _script.Call($"bagColumn({(isOn ? "true" : "false")})");
+
     /// <summary>
     /// Whether the HUD button can open the panel (a save is loaded), and the key it names in its tip. A call, so a page
     /// that has just been installed gets its words, which the button's tip is in, with the first one.

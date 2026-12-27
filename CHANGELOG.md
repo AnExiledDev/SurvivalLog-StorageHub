@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0
+
+- New setting `BagColumn` (on by default). It lets the new Cooking Hub and Crafting Hub screens show your bag and every home storage in one column beside the stove and the workbench. It does nothing until one of those screens is turned on.
+- In the column you can search, sort, open a storage, see how full each one is, and move items by dragging them onto a storage or with "Move to". Dragging a storage changes the order, and the game keeps it. Locked items stay put.
+- Made for Survival Log 1.2.25264.
+
 ## 0.17.19
 
 - Now in Korean, Japanese, Russian and French too. These are machine translations. They need Exiled's Toolkit 0.47.0 or later.

@@ -45,6 +45,11 @@ public static class Texts
     public static readonly Phrase UnitsTo = new("{0} {1} to {2}", "{1} ×{0} 放进{2}");
     public static readonly Phrase UnitsIn = new("{0} {1} in {2}", "{1} ×{0} 在{2}");
 
+    // Moves from the bag column. {0} of MovedTo is a UnitsTo line, {0} of the others a storage.
+    public static readonly Phrase MovedTo = new("Moved {0}.", "已移动：{0}。");
+    public static readonly Phrase NoRoom = new("No room in {0}.", "{0}放不下了。");
+    public static readonly Phrase NoRoomRest = new("{0} is full, so the rest stayed.", "{0}满了，剩下的留在原处。");
+
     // Drone deliveries.
     public static readonly Phrase DeliveryNothing = new("Drone delivery: nothing new arrived.", "无人机送货：没有新到的物资。");
     public static readonly Phrase DeliveryNoTaker = new("Drone delivery: no storage takes any of it.", "无人机送货：没有储物家具接收这些物资。");
@@ -188,6 +193,29 @@ public static class Texts
         ("scopeUsableTip", new("Show only what this station can use", "只显示这里能用的物品")),
         ("scopeAllTip", new("Show everything in your storages", "显示储物家具里的所有物品")),
         ("homeItemTip", new("{0} in {1}", "{1}里有 {0} 个")),
+        ("colSlots", new("Slots", "格子")),
+        ("colMergedTip", new("Same items share one tile. Click to show each slot.", "同样的物品合在一格。点击后按真实格子显示。")),
+        ("colSlotsTip", new("Each stack shows in its own slot. Click to put the same items on one tile.", "每堆物品按真实格子显示。点击后同样的物品合在一格。")),
+        ("colSort", new("Sort", "一键整理")),
+        ("colSortTip", new("Sort the items here", "整理这里的物品")),
+        ("colWeight", new("{0} / {1} kg", "{0} / {1} 公斤")),
+        ("colSlotsUsed", new("{0} / {1} slots", "{0} / {1} 格")),
+        ("colRowTip", new("{0} of {1} slots used", "已用 {1} 格中的 {0} 格")),
+        ("colDays", new("{0}d", "{0} 天")),
+        ("colHours", new("{0}h", "{0} 小时")),
+        ("colHint", new("Drag or right click to move items.", "拖动或右键点击物品来移动。")),
+        ("colFill", new("Fill bag", "补满背包")),
+        ("colMoveTo", new("Move to", "移到")),
+        ("colOne", new("One", "一个")),
+        ("colAll", new("All {0}", "全部 {0}")),
+        ("colAmountTip", new("How many to move", "要移动几个")),
+        ("colFull", new("Full", "已满")),
+        ("colHas", new("Has {0}", "有 {0} 个")),
+        ("colTagged", new("Tagged", "已标记")),
+        ("colFree", new("{0} free", "空 {0} 格")),
+        ("colEmpty", new("Nothing in here.", "这里什么都没有。")),
+        ("colNoRot", new("Nothing is about to spoil.", "没有快坏的东西。")),
+        ("colClearTip", new("Unselect this item", "取消选择")),
     };
 
     /// <summary>The panel's lines that change with a count. page.js passes the count first, as {0}.</summary>
@@ -236,6 +264,7 @@ public static class Texts
         {
             Failed, KeepNotRead, KeepNotSaved, NothingPutAway, NotAvailable, NoItemData, NoWorld, NoBag, OffKeepList, KeepingNone,
             Keeping, NothingOnFloor, NothingToMove, NoBasket, BasketEmpty, Moved.One, Moved.Many, Nowhere, KeptInBag, ListMore, Units, UnitsTo, UnitsIn,
+            MovedTo, NoRoom, NoRoomRest,
             DeliveryNothing, DeliveryNoTaker, DeliveryMoved, DeliveryUnread, StayedIn, Stayed,
             Floor, Bag, WorkbenchDrawer, DroneHub, Drone, UnnamedItem, UnnamedStorage,
             Spoiled, UnderAnHour, HoursLeft, DaysLeft,

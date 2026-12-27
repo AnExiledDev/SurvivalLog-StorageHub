@@ -935,6 +935,141 @@
       "en": "At the stove, rat cage, brewing barrel, dye vat, shredder, ration press, drone trade and workbench, add a bag tab for every home storage holding something the station can use, next to the game's storage tabs. At home, opening a storage, the neighbor's basket or the car trunk also gives every home storage a tab above your bag, empty or not. Default: on.",
       "zh": "在灶台、鼠笼、酿酒桶、染料桶、粉碎机、口粮压制机、无人机交易和工作台的背包标签旁，为每个放着这里能用的物品的家中储物家具加一个标签，和游戏原本的储物标签并列。在家里打开储物家具、邻居的篮子或小汽车后备箱时，每个家中储物家具也都会在背包上方有一个标签，空的也有。默认开启。",
       "text": "화로, 쥐장, 양조통, 염색통, 파쇄기, 레이션 압축기, 드론 거래, 작업대에서, 그 설비에 쓸 수 있는 것이 든 집 보관함마다 가방 탭을 추가합니다. 게임의 보관함 탭 옆에 나타납니다. 집에서 보관함, 이웃의 바구니, 자동차 트렁크를 열 때도 비어 있든 아니든 모든 집 보관함의 탭이 가방 위에 나타납니다. 기본값: 켬."
+    },
+    "StorageHub.Texts.MovedTo": {
+      "en": "Moved {0}.",
+      "zh": "已移动：{0}。",
+      "text": "옮김: {0}."
+    },
+    "StorageHub.Texts.NoRoom": {
+      "en": "No room in {0}.",
+      "zh": "{0}放不下了。",
+      "text": "{0}에 자리가 없습니다."
+    },
+    "StorageHub.Texts.NoRoomRest": {
+      "en": "{0} is full, so the rest stayed.",
+      "zh": "{0}满了，剩下的留在原处。",
+      "text": "{0}이(가) 가득 차서 나머지는 그대로 두었습니다."
+    },
+    "StorageHub.Texts.Page.colSlots": {
+      "en": "Slots",
+      "zh": "格子",
+      "text": "칸"
+    },
+    "StorageHub.Texts.Page.colMergedTip": {
+      "en": "Same items share one tile. Click to show each slot.",
+      "zh": "同样的物品合在一格。点击后按真实格子显示。",
+      "text": "같은 아이템을 한 칸에 모아 보여 줍니다. 클릭하면 실제 칸대로 보여 줍니다."
+    },
+    "StorageHub.Texts.Page.colSlotsTip": {
+      "en": "Each stack shows in its own slot. Click to put the same items on one tile.",
+      "zh": "每堆物品按真实格子显示。点击后同样的物品合在一格。",
+      "text": "묶음마다 실제 칸대로 보여 줍니다. 클릭하면 같은 아이템을 한 칸에 모읍니다."
+    },
+    "StorageHub.Texts.Page.colSort": {
+      "en": "Sort",
+      "zh": "一键整理",
+      "text": "정리"
+    },
+    "StorageHub.Texts.Page.colSortTip": {
+      "en": "Sort the items here",
+      "zh": "整理这里的物品",
+      "text": "여기 있는 아이템 정리"
+    },
+    "StorageHub.Texts.Page.colWeight": {
+      "en": "{0} / {1} kg",
+      "zh": "{0} / {1} 公斤",
+      "text": "{0} / {1} kg"
+    },
+    "StorageHub.Texts.Page.colSlotsUsed": {
+      "en": "{0} / {1} slots",
+      "zh": "{0} / {1} 格",
+      "text": "{0} / {1} 칸"
+    },
+    "StorageHub.Texts.Page.colRowTip": {
+      "en": "{0} of {1} slots used",
+      "zh": "已用 {1} 格中的 {0} 格",
+      "text": "{1}칸 중 {0}칸 사용"
+    },
+    "StorageHub.Texts.Page.colDays": {
+      "en": "{0}d",
+      "zh": "{0} 天",
+      "text": "{0}일"
+    },
+    "StorageHub.Texts.Page.colHours": {
+      "en": "{0}h",
+      "zh": "{0} 小时",
+      "text": "{0}시간"
+    },
+    "StorageHub.Texts.Page.colHint": {
+      "en": "Drag or right click to move items.",
+      "zh": "拖动或右键点击物品来移动。",
+      "text": "드래그하거나 우클릭해서 아이템을 옮기세요."
+    },
+    "StorageHub.Texts.Page.colFill": {
+      "en": "Fill bag",
+      "zh": "补满背包",
+      "text": "가방 채우기"
+    },
+    "StorageHub.Texts.Page.colMoveTo": {
+      "en": "Move to",
+      "zh": "移到",
+      "text": "옮길 곳"
+    },
+    "StorageHub.Texts.Page.colOne": {
+      "en": "One",
+      "zh": "一个",
+      "text": "1개"
+    },
+    "StorageHub.Texts.Page.colAll": {
+      "en": "All {0}",
+      "zh": "全部 {0}",
+      "text": "전부 {0}"
+    },
+    "StorageHub.Texts.Page.colAmountTip": {
+      "en": "How many to move",
+      "zh": "要移动几个",
+      "text": "옮길 개수"
+    },
+    "StorageHub.Texts.Page.colFull": {
+      "en": "Full",
+      "zh": "已满",
+      "text": "가득 참"
+    },
+    "StorageHub.Texts.Page.colHas": {
+      "en": "Has {0}",
+      "zh": "有 {0} 个",
+      "text": "{0}개 있음"
+    },
+    "StorageHub.Texts.Page.colTagged": {
+      "en": "Tagged",
+      "zh": "已标记",
+      "text": "지정됨"
+    },
+    "StorageHub.Texts.Page.colFree": {
+      "en": "{0} free",
+      "zh": "空 {0} 格",
+      "text": "빈칸 {0}"
+    },
+    "StorageHub.Texts.Page.colEmpty": {
+      "en": "Nothing in here.",
+      "zh": "这里什么都没有。",
+      "text": "아무것도 없습니다."
+    },
+    "StorageHub.Texts.Page.colNoRot": {
+      "en": "Nothing is about to spoil.",
+      "zh": "没有快坏的东西。",
+      "text": "곧 상할 것이 없습니다."
+    },
+    "StorageHub.Texts.Page.colClearTip": {
+      "en": "Unselect this item",
+      "zh": "取消选择",
+      "text": "선택 해제"
+    },
+    "StorageHub.config.Stations.BagColumn": {
+      "en": "Lets the new Cooking Hub and Crafting Hub screens show your bag and every home storage in one column beside the stove and the workbench, where you can search, sort and move items. It does nothing until one of those screens is turned on. Default: on.",
+      "zh": "让 Cooking Hub 和 Crafting Hub 的新界面在灶台和工作台旁显示一栏，里面有背包和所有家中储物家具，可以搜索、整理和移动物品。只有打开其中一个新界面时才会生效。默认开启。",
+      "text": "Cooking Hub와 Crafting Hub의 새 화면에서 화로와 작업대 옆에 가방과 모든 집 보관함을 한 줄로 보여 줍니다. 여기서 아이템을 검색하고 정리하고 옮길 수 있습니다. 그 화면 중 하나를 켜기 전에는 아무 일도 하지 않습니다. 기본값: 켬."
     }
   }
 }

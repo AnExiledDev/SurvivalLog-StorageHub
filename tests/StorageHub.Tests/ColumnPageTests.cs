@@ -460,6 +460,26 @@ public class ColumnPageTests
         Assert.True(Is("gameDoc.querySelector('#bagTabs .slmh-tab')"));
     }
 
+    // Either event makes the stove's page measure and lay itself out again, and the tab row it is for is hidden.
+    [Fact]
+    public void Taking_the_home_tab_off_for_the_column_sends_the_page_no_resize_or_scroll()
+    {
+        _engine.Execute("window.__storagehub.station({ kind: 'cooking', storages: [] }); poll();");
+
+        Assert.True(Is("gameDoc.querySelector('#bagTabs .slmh-tab')"));
+
+        _engine.Execute("""
+            var pageScrolls = 0;
+            gameDoc.querySelector('#bagTabs').addEventListener('scroll', function () { pageScrolls++; });
+            gameWindow.sent = [];
+            mount();
+            """);
+
+        Assert.False(Is("gameDoc.querySelector('#bagTabs .slmh-tab')"));
+        Assert.Equal("", Text("gameWindow.sent.join()"));
+        Assert.Equal(0, Number("pageScrolls"));
+    }
+
     private bool Is(string expression) => _engine.Evaluate($"!!({expression})").AsBoolean();
 
     private int Number(string expression) => (int)_engine.Evaluate(expression).AsNumber();

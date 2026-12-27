@@ -2530,15 +2530,20 @@
     });
   }
 
-  function removeHomeTab() {
+  // isRowHidden: the page's own tab row is out of sight, so nothing needs its arrows or its size checked. Those checks
+  // measure the whole page.
+  function removeHomeTab(isRowHidden) {
     if (home.observer) home.observer.disconnect();
     if (home.tab && home.tab.parentNode) home.tab.parentNode.removeChild(home.tab);
     if (home.back && home.back.parentNode) home.back.parentNode.removeChild(home.back);
     if (home.tabsEl) {
       unpinFirstTab(home.tabsEl);
       segBar(home.tabsEl).classList.remove('slmh-seg');
-      recheckPageArrows(home.tabsEl);
-      sendResize(home.tabsEl.ownerDocument);
+
+      if (!isRowHidden) {
+        recheckPageArrows(home.tabsEl);
+        sendResize(home.tabsEl.ownerDocument);
+      }
     }
 
     if (home.panel) {
@@ -3465,7 +3470,7 @@
     // While the column is up, the page gets no Home tab of its own.
     if (home.doc === doc) {
       hideHome();
-      removeHomeTab();
+      removeHomeTab(true);
     }
 
     send('column|' + kind + '|0');
@@ -4143,10 +4148,13 @@
 
     if (c.isReset) {
       c.isReset = false;
+
+      // Setting the scroll measures the page, so an empty list is left alone.
+      if (ui.box.firstChild) ui.body.scrollTop = 0;
+
       ui.box.textContent = '';
       c.nodes = {};
       c.limit = c.io ? COL_BATCH : Infinity;
-      ui.body.scrollTop = 0;
     }
 
     colClass(ui.box, mode === 'home' ? 'slbc-home' : mode === 'grid' ? 'slbc-grid' : 'slbc-grid slots');

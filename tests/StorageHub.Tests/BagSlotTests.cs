@@ -93,6 +93,48 @@ public class BagSlotTests
         Assert.Matches(@"contain:inline-size", Css());
     }
 
+    /// <summary>AetherStorage loads its own copy of the bag screen from a file named Backpack.html. The frame keeps the
+    /// game's id for the screen.</summary>
+    [Fact]
+    public void The_style_goes_in_when_another_mod_loads_the_bag_screen_from_a_renamed_file()
+    {
+        OpenStorage();
+        RenameBagPage();
+
+        _engine.Execute("poll();");
+
+        Assert.Matches(@"contain:inline-size", Css());
+    }
+
+    [Fact]
+    public void The_Home_tab_shows_when_another_mod_loads_the_bag_screen_from_a_renamed_file()
+    {
+        OpenStorage();
+        RenameBagPage();
+
+        _engine.Execute("poll(); window.__storagehub.station({ kind: 'storage', storages: [] });");
+
+        Assert.True(_engine.Evaluate("gameDoc.querySelectorAll('.slmh-tab').length > 0").AsBoolean());
+    }
+
+    [Fact]
+    public void The_Home_tab_shows_when_another_mod_loads_the_trade_screen_from_a_renamed_file()
+    {
+        _engine.Execute(
+            "var app = gameEl(gameDoc.body, 'div', ''); app.id = 'app';" +
+            "var bar = gameEl(gameEl(gameEl(app, 'div', 'cols'), 'div', 'col'), 'div', 'bag-tabs');" +
+            "gameEl(gameEl(bar, 'div', 'bag-tab-pinned'), 'button', 'bag-tab active').textContent = 'Bag';" +
+            "gameEl(bar, 'div', 'bag-tabs-scroll');" +
+            "document.frames.push({ id: 'Trade', src: 'file:///D:/Game/BepInEx/plugins/AetherStorage/assets/ui/native-source-cache/Trade.html?t=1', contentDocument: gameDoc, contentWindow: gameWindow });" +
+            "poll(); window.__storagehub.station({ kind: 'trade', storages: [] });");
+
+        Assert.True(_engine.Evaluate("gameDoc.querySelectorAll('.slmh-tab').length > 0").AsBoolean());
+    }
+
+    private void RenameBagPage() => _engine.Execute(
+        "var bagFrame = document.frames[document.frames.length - 1];" +
+        "bagFrame.id = 'Backpack'; bagFrame.src = 'file:///D:/Game/BepInEx/plugins/AetherStorage/assets/ui/native-source-cache/Backpack.html?t=1';");
+
     [Fact]
     public void The_style_goes_in_before_the_plugin_says_a_save_is_loaded()
     {

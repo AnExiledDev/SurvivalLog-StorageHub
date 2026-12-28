@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.3
+
+- Fixed: with AetherStorage installed and a lot of storages at home, your bag could end up off the left of the screen when you opened a storage. It now stays on screen.
+- Fixed: the Home tab could go missing from the bag and trade screens with AetherStorage installed.
+- AetherStorage swaps the game's bag and trade screens for its own copies and changes their file names. It shouldn't do that. Mods often find a screen by its file name, so renaming it can break any mod that works with that screen. The rename wasn't needed either, because AetherStorage's copy of the shop screen keeps its name. Storage Hub now finds these screens even when they have been renamed.
+- Made for Survival Log 1.2.25264.
+
 ## 0.18.2
 
 - The bag screen fix for homes with a lot of storages now goes in as soon as the bag screen loads, even if another station's screen is still open behind it.

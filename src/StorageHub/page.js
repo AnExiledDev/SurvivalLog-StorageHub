@@ -1873,6 +1873,16 @@
   // Live, so the poll reads the page's frames without a fresh list each time.
   var allFrames = document.getElementsByTagName('iframe');
 
+  // The game names a page's frame after the page (Root.html), and these pages' files have another name. A mod that loads
+  // its own copy of a page can rename the file, as AetherStorage does, but the frame keeps its name, so it goes first.
+  var FILE_BY_FRAME = { Backpack: 'BackpackUI.html', Trade: 'TradeUI.html' };
+
+  function addressOf(frame) {
+    var src = frame.src || '';
+
+    return (src && FILE_BY_FRAME[frame.id]) || src;
+  }
+
   // The station pages a frame address can be, worked out once per address instead of every poll.
   var stationPagesBySrc = {};
 
@@ -1891,7 +1901,7 @@
     var frames = allFrames;
 
     for (var i = 0; i < frames.length; i++) {
-      var pages = stationPagesFor(frames[i].src || '');
+      var pages = stationPagesFor(addressOf(frames[i]));
 
       for (var s = 0; s < pages.length; s++) {
 
@@ -3239,7 +3249,7 @@
   // tabs show either way. findStation stops at the first station it finds, so another open page could hide the bag's.
   function patchBagPages() {
     for (var i = 0; i < allFrames.length; i++) {
-      if (!BAG_PAGE.test(allFrames[i].src || '')) continue;
+      if (!BAG_PAGE.test(addressOf(allFrames[i]))) continue;
 
       try {
         patchBagPage(allFrames[i]);

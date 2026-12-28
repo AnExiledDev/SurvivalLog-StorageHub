@@ -43,7 +43,7 @@ Works in English, Chinese, Korean, Japanese, Russian and French. Korean, Japanes
 
 [size=5]Requirements[/size]
 [list]
-[*]Survival Log 1.2.25264. A game update can break it until the mod is updated.[/*]
+[*]Survival Log 1.3.25706. A game update can break it until the mod is updated.[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/12]BepInEx for Survival Log[/url]. Install it first.[/*]
 [*]Optional: [url=https://www.nexusmods.com/survivallog/mods/74]Stacking[/url], to take part of a stack.[/*]
 [*]Optional: [url=https://www.nexusmods.com/survivallog/mods/81]Info Pack[/url] 0.8.7 or newer, to see an item's tooltip when you point at it.[/*]
@@ -114,7 +114,7 @@ Storage Hub 不在你的存档里保存任何自己的数据，也不修改游�
 
 [size=5]前置要求[/size]
 [list]
-[*]Survival Log 1.2.25264。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
+[*]Survival Log 1.3.25706。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/12]BepInEx for Survival Log[/url]，请先安装。[/*]
 [*]可选：[url=https://www.nexusmods.com/survivallog/mods/74]Stacking[/url]，用于取出一堆中的一部分。[/*]
 [*]可选：[url=https://www.nexusmods.com/survivallog/mods/81]Info Pack[/url] 0.8.7 或更新版本，鼠标指向物品时显示它的提示框。[/*]

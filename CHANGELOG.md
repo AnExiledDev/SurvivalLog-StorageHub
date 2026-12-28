@@ -10,7 +10,7 @@
 - The Home tab, the storage tabs and the Home storage window match the new look.
 - The bag column now works with Brewing Hub 0.4.0 or later too.
 - Needs Exiled's Toolkit 0.51.0 or newer.
-- Made for Survival Log 1.2.25264.
+- Made for Survival Log 1.3.25706.
 
 ## 0.18.3
 

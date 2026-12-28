@@ -79,6 +79,31 @@ public class BagSlotTests
         Assert.Matches(@"contain:inline-size", Css());
     }
 
+    /// <summary>A stove's page ahead of the bag's page used to be the only one the check looked at.</summary>
+    [Fact]
+    public void The_style_goes_in_with_another_station_page_ahead_of_the_bags()
+    {
+        _engine.Execute(
+            "var other = { body: gameDoc.body, querySelector: function () { return {}; }, querySelectorAll: function () { return []; }, getElementById: function () { return null; } };" +
+            "document.frames.push({ src: 'file:///D:/Game/WebUI/Cooking/Cooking.html', contentDocument: other, contentWindow: gameWindow });");
+        OpenStorage();
+
+        _engine.Execute("poll();");
+
+        Assert.Matches(@"contain:inline-size", Css());
+    }
+
+    [Fact]
+    public void The_style_goes_in_before_the_plugin_says_a_save_is_loaded()
+    {
+        _engine.Execute("window.__storagehub.live(false, '')");
+        OpenStorage();
+
+        _engine.Execute("poll();");
+
+        Assert.Matches(@"contain:inline-size", Css());
+    }
+
     [Fact]
     public void Other_station_screens_are_left_alone()
     {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.2
+
+- The bag screen fix for homes with a lot of storages now goes in as soon as the bag screen loads, even if another station's screen is still open behind it.
+- Made for Survival Log 1.2.25264.
+
 ## 0.18.1
 
 - Home in the bag column now starts with what lies on the floor at home, and Rotting soon includes it too. Double click a floor item to put one pile in your bag. Drag it onto a storage, or use "Move to", to put all of that item there.

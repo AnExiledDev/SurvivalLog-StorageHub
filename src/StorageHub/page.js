@@ -1641,8 +1641,7 @@
   // ('tooltable') keeps its last bag message in a script variable, tab 0 the bag, 1 the drawer and 2 on its cabinets.
   // quick is the right click that moves an item straight into the station. box names the child of the bag panel that
   // draws its dark box (beside the basket or a storage the bag panel itself has none); the list fills that box, which
-  // stays drawn while the grid in it is hidden. bagSlot marks the bag screen, which keeps its bag's panel on screen
-  // with BAG_SLOT_CSS.
+  // stays drawn while the grid in it is hidden.
   var BAG_TABS = { tabs: '#bagTabs', pin: '#bagTabPinned', tab: 'bag-tab', tag: 'div', model: 'bag' };
   var CART_TABS = { tab: 'left-tab', tag: 'button', panel: '.cart', model: 'cart', quick: true };
   var STATION_PAGES = [
@@ -1659,11 +1658,11 @@
     // side's tabs ('atab') are Vue's, switched by index; the plugin names the storage behind each. The bar sits at the
     // top of the bag's box: the bag's tab and any carton or trunk stay put at the left, and Home goes right after the
     // bag's tab, while the storage tabs scroll in the page's row with its arrows (wholeTabs).
-    { kind: 'basket', page: /BackpackUI\.html/, bagSlot: true, host: '.bag-panel.is-basket-panel', scope: 'scopeBasket', tabs: '.bag-slot.is-anchored .a-tabs', pin: '.a-tab-pinned', tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', quick: true, homeAfterFirst: true, wholeTabs: true },
+    { kind: 'basket', page: /BackpackUI\.html/, host: '.bag-panel.is-basket-panel', scope: 'scopeBasket', tabs: '.bag-slot.is-anchored .a-tabs', pin: '.a-tab-pinned', tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', quick: true, homeAfterFirst: true, wholeTabs: true },
     // Any other storage open beside the bag works the same way at home. Out exploring the plugin answers that it is
     // away, and the screen keeps the inventory's window instead of a Home tab.
-    { kind: 'storage', page: /BackpackUI\.html/, bagSlot: true, host: '.bag-panel.is-storage', scope: 'scopeStorage', tabs: '.bag-slot.is-anchored .a-tabs', pin: '.a-tab-pinned', tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', quick: true, homeAfterFirst: true, wholeTabs: true },
-    { kind: 'inventory', page: /BackpackUI\.html/, bagSlot: true, host: '.bag-panel .panel' }
+    { kind: 'storage', page: /BackpackUI\.html/, host: '.bag-panel.is-storage', scope: 'scopeStorage', tabs: '.bag-slot.is-anchored .a-tabs', pin: '.a-tab-pinned', tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', quick: true, homeAfterFirst: true, wholeTabs: true },
+    { kind: 'inventory', page: /BackpackUI\.html/, host: '.bag-panel .panel' }
   ];
   // The bag screen's arrows scroll its storage tabs a set distance and its wheel does nothing. There a wheel notch moves
   // the tabs one tab, and an arrow pages to the first tab not wholly shown.
@@ -3221,6 +3220,8 @@
     '#mouseSlots::-webkit-scrollbar-thumb{background:rgba(164,181,70,.45);border-radius:3px}'
   ].join('');
 
+  var BAG_PAGE = /BackpackUI\.html/;
+
   // The bag screen pins the bag's panel to the right edge of a space sized for its widest grid. A wider panel grows off
   // the left of that space, where the screen's fit-to-window never looks, so it can end up off the window. The game's
   // browser (Chromium 137) counts every storage tab in the panel's width, so with many home storages the bag's side
@@ -3234,13 +3235,26 @@
     '.bag-slot.is-anchored .bag-tabs-scroll{contain:inline-size}'
   ].join('');
 
-  // Every bag screen gets it, Home list or not, since the storage tabs show either way.
-  function patchBagSlot(found) {
-    if (!found || !found.station.bagSlot || found.doc.getElementById('slmh-bagslot-style')) return;
+  // Every bag page gets it as soon as it loads, before findStation and with the Home list on or off, since the storage
+  // tabs show either way. findStation stops at the first station it finds, so another open page could hide the bag's.
+  function patchBagPages() {
+    for (var i = 0; i < allFrames.length; i++) {
+      if (!BAG_PAGE.test(allFrames[i].src || '')) continue;
 
-    etk.addStyle(found.doc, 'slmh-bagslot-style', BAG_SLOT_CSS);
+      try {
+        patchBagPage(allFrames[i]);
+      } catch (e) {}
+    }
+  }
+
+  function patchBagPage(frame) {
+    var doc = frame.contentDocument;
+
+    if (!doc || doc.getElementById('slmh-bagslot-style')) return;
+
+    etk.addStyle(doc, 'slmh-bagslot-style', BAG_SLOT_CSS);
     // The page fits itself to the window on resize, so a wider space is fitted at once.
-    found.frame.contentWindow.dispatchEvent(new found.frame.contentWindow.Event('resize'));
+    frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('resize'));
   }
 
   function patchCageSlots(found) {
@@ -3284,6 +3298,8 @@
   // The station pages come and go, and a bag screen moves between the bag alone, a storage and the basket within one
   // page, so the stations are checked every poll rather than once per page. On the main menu there is nothing to check.
   function pollStations() {
+    patchBagPages();
+
     if (!hud.isLive) return;
 
     // The plugin's words arrive with its calls, so a new language reaches the button's tip here.
@@ -3301,10 +3317,6 @@
 
     try {
       patchCageSlots(found);
-    } catch (e) {}
-
-    try {
-      patchBagSlot(found);
     } catch (e) {}
 
     try {

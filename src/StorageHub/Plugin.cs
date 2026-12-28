@@ -22,11 +22,11 @@ namespace StorageHub;
 public sealed class Plugin : BasePlugin
 {
     private const string Guid = "com.dev.survivallog.storagehub";
-    private const string Version = "0.18.3";
+    private const string Version = "0.19.0";
 
     /// <summary>The oldest Exiled's Toolkit the mod loads with: its shared helpers, toasts, live settings, UI size and typing check all come from it.</summary>
     private const string ToolkitGuid = "com.dev.survivallog.exiledtoolkit";
-    private const string ToolkitVersion = ">=0.38.0";
+    private const string ToolkitVersion = ">=0.51.0";
 
     /// <summary>Stacking moves one unit of a stack when the Home tab sends an item to the bag; without it the whole stack moves.</summary>
     private const string StackingGuid = "com.dev.survivallog.stacking";
@@ -51,8 +51,8 @@ public sealed class Plugin : BasePlugin
             "At the stove, rat cage, brewing barrel, dye vat, shredder, ration press, drone trade and workbench, add a bag tab for every home storage holding something the station can use, next to the game's storage tabs. At home, opening a storage, the neighbor's basket or the car trunk also gives every home storage a tab above your bag, empty or not. Default: on.\n" +
             "在灶台、鼠笼、酿酒桶、染料桶、粉碎机、口粮压制机、无人机交易和工作台的背包标签旁，为每个放着这里能用的物品的家中储物家具加一个标签，和游戏原本的储物标签并列。在家里打开储物家具、邻居的篮子或小汽车后备箱时，每个家中储物家具也都会在背包上方有一个标签，空的也有。默认开启。");
         var isBagColumnOn = Config.Bind("Stations", "BagColumn", true,
-            "Lets the new Cooking Hub and Crafting Hub screens show your bag and every home storage in one column beside the stove and the workbench, where you can search, sort and move items. It does nothing until one of those screens is turned on. Default: on.\n" +
-            "让 Cooking Hub 和 Crafting Hub 的新界面在灶台和工作台旁显示一栏，里面有背包和所有家中储物家具，可以搜索、整理和移动物品。只有打开其中一个新界面时才会生效。默认开启。");
+            "Shows your bag and every home storage in one column on the Cooking Hub, Crafting Hub and Brewing Hub screens, where you can search, sort and move items. It does nothing without one of those mods. Default: on.\n" +
+            "在 Cooking Hub、Crafting Hub 和 Brewing Hub 的界面上显示一栏，里面有背包和所有家中储物家具，可以搜索、整理和移动物品。没有安装其中任何一个模组时不起作用。默认开启。");
         var log = new ModLog(Log, "storage-hub.log");
         var hooks = new PatchKit(new Harmony(Guid), log.Write);
 

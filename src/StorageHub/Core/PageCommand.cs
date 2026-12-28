@@ -57,7 +57,7 @@ public abstract record PageCommand
     /// <summary>The home storage list beside a station wants its storages and items; HasList says the page still holds the last list it got.</summary>
     public sealed record StationList(StationKind Kind, bool HasList = false) : PageCommand;
 
-    /// <summary>The bag column beside the stove or the workbench wants what changed; HasList says the page still holds what it got before.</summary>
+    /// <summary>The bag column beside the stove, the workbench or the brewing barrel wants what changed; HasList says the page still holds what it got before.</summary>
     public sealed record Column(StationKind Kind, bool HasList) : PageCommand;
 
     /// <summary>The bag column went away, so the next one starts from nothing.</summary>

@@ -1,17 +1,18 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace StorageHub.Core;
 
 /// <summary>
 /// A 64-bit fingerprint of everything the panel's view is built from: the storages, every stack with the hour its
-/// food spoils in, the floor, the names, the keep list and the switches. Equal prints mean the view would come out
+/// food spoils in, the floor, the names, the keep list, each storage's grid size, the bag's weight and the switches. Equal prints mean the view would come out
 /// the same, so the panel builds and sends it only when the print moves. Food moves the print once an hour, the same
 /// step the "Rotting soon" list counts in.
 /// </summary>
 public static class ViewPrint
 {
-    public static long Of(Inventory inventory, IReadOnlyList<ItemStack> floor, IReadOnlyDictionary<long, float> daysLeft, KeepList keep, bool isKeepOn, bool canSplit, bool hasIcons)
+    public static long Of(Inventory inventory, IReadOnlyList<ItemStack> floor, IReadOnlyDictionary<long, float> daysLeft, KeepList keep, bool isKeepOn, bool canSplit, bool hasIcons, Func<long, int>? cellsOf = null, (float Kg, float MaxKg)? weight = null)
     {
         var print = AddStorages(0UL, inventory.Storages);
         print = AddStacks(print, inventory.Stacks, daysLeft);
@@ -24,6 +25,10 @@ public static class ViewPrint
         print = AddNames(print, inventory.ItemNames);
         print = Add(print, kept);
         print = Add(print, (ulong)keep.Amounts.Count);
+
+        if (cellsOf != null) print = AddCells(print, inventory.Storages, cellsOf);
+
+        print = AddWeight(print, weight);
         print = Add(print, (inventory.IsChinese ? 8UL : 0UL) | (isKeepOn ? 4UL : 0UL) | (canSplit ? 2UL : 0UL) | (hasIcons ? 1UL : 0UL));
 
         return (long)print;
@@ -91,9 +96,8 @@ public static class ViewPrint
         print = AddStacks(print, inventory.Stacks, daysLeft);
         print = AddStacks(print, floor, daysLeft);
 
-        for (var i = 0; i < inventory.Storages.Count; i++) print = Add(print, (ulong)(uint)cellsOf(inventory.Storages[i].OwnerId));
-
-        print = Add(print, weight is { } load ? (ulong)(uint)Math.Round(load.Kg * 1000f) << 32 | (uint)Math.Round(load.MaxKg * 1000f) : ulong.MaxValue);
+        print = AddCells(print, inventory.Storages, cellsOf);
+        print = AddWeight(print, weight);
         print = AddNames(print, inventory.ItemNames);
 
         for (var i = 0; i < tabOrder.Count; i++) print = Add(print, (ulong)tabOrder[i]);
@@ -114,6 +118,17 @@ public static class ViewPrint
 
         return Add(print, (ulong)storages.Count);
     }
+
+    private static ulong AddCells(ulong print, IReadOnlyList<Storage> storages, Func<long, int> cellsOf)
+    {
+        for (var i = 0; i < storages.Count; i++) print = Add(print, (ulong)(uint)cellsOf(storages[i].OwnerId));
+
+        return print;
+    }
+
+    /// <summary>The bag's load and limit, to the gram.</summary>
+    private static ulong AddWeight(ulong print, (float Kg, float MaxKg)? weight) =>
+        Add(print, weight is { } load ? (ulong)(uint)Math.Round(load.Kg * 1000f) << 32 | (uint)Math.Round(load.MaxKg * 1000f) : ulong.MaxValue);
 
     private static ulong AddNames(ulong print, IReadOnlyDictionary<int, string> itemNames)
     {
@@ -161,20 +176,21 @@ public static class ViewPrint
     }
 }
 
-/// <summary>The last view built and the print it was built from, so an unchanged print hands back the very same string.</summary>
-public sealed class BuiltView
+/// <summary>The last thing built and the print it was built from, so an unchanged print hands back the very same one.</summary>
+public sealed class Built<T>
+    where T : class
 {
     private long _print;
-    private string? _view;
+    private T? _view;
 
-    public bool TryGet(long print, out string view)
+    public bool TryGet(long print, [NotNullWhen(true)] out T? view)
     {
-        view = _view ?? "";
+        view = _view;
 
         return _view != null && print == _print;
     }
 
-    public string Keep(long print, string view)
+    public T Keep(long print, T view)
     {
         _print = print;
 

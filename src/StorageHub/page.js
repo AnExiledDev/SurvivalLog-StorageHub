@@ -13,9 +13,9 @@
   var TIP_ID = 'sh-tip';
   var TIP_DELAY_MS = 300;
   // Styled inline, so the tip looks the same in any page it is drawn in, the Home tab's station pages included.
-  var TIP_STYLE = 'position:fixed;z-index:2147483600;display:none;max-width:320px;padding:8px 12px;border-radius:4px;border:1px solid rgba(255,200,58,.45);background:linear-gradient(180deg,#3a3129,#241e18);box-shadow:0 8px 24px rgba(0,0,0,.6);font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:13px;line-height:1.45;color:#f0e8d8;white-space:pre-line;text-align:left;pointer-events:none';
-  var TIP_TITLE_STYLE = 'display:block;margin-bottom:2px;font-size:14px;font-weight:700;color:#FFC83A';
-  var KIND_WORD = { bag: 'kindBag', storage: 'kindStorage', drawer: 'kindDrawer', basket: 'kindBasket' };
+  var TIP_STYLE = 'position:fixed;z-index:2147483600;display:none;max-width:320px;padding:8px 12px;border-radius:8px;border:1px solid #5a4d3e;background:#0f0c0a;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:13px;line-height:1.45;color:#f4efe6;white-space:pre-line;text-align:left;pointer-events:none';
+  var TIP_TITLE_STYLE = 'display:block;margin-bottom:2px;font-size:14px;font-weight:700;color:#ffc933';
+  var KIND_WORD = { storage: 'kindStorage', basket: 'kindBasket' };
   var BUSY_TIMEOUT_MS = 5000;
 
   var TIMES = '\u00d7';
@@ -23,10 +23,17 @@
   var MAX_KEEP = 9999;
   // A run of +/- clicks is saved once, this long after the last one.
   var KEEP_SAVE_DELAY_MS = 350;
-  var MAX_KEEP_RESULTS = 60;
 
   // view is 'items', 'rot' (Rotting soon) or 'keep' (Keep in bag).
-  var state = { data: { storages: [], items: [], rot: [], keep: { on: true, rows: [] } }, query: '', selected: null, place: null, isPlaceOpen: false, isOpen: false, view: 'items', catalog: [], isCatalogAsked: false };
+  // data is what the plugin last sent, apart from the items, which are kept by id. visible is the list being shown,
+  // found how long it is and drawn how much of it has rows. at is the place open under "Where it is", and moves where
+  // the picked item can go from there.
+  var state = {
+    data: { storages: [], rot: [], keep: { on: true, rows: [] }, cats: {}, weight: null, canSplit: true },
+    items: {}, places: {}, sorted: null, visible: [], found: 0, drawn: 48,
+    isOpen: false, view: 'items', query: '', place: null, cat: null, sort: 'name', selected: null, at: null, moves: null,
+    catalog: [], isCatalogAsked: false, addQuery: '', addsDrawn: 48, addsFound: 0
+  };
   // Amounts the player has changed and the game has not yet answered, by item id: { amount, timer, isSent }.
   var pendingKeep = {};
   var ui = null;
@@ -64,7 +71,6 @@
     noMatch: 'Nothing matches that search.',
     noItems: 'No items found.',
     keep: 'Keep',
-    keepN: 'Keep {0}',
     keepOnTip: 'On the keep list. Click to open the list and change the amount.',
     keepAddTip: 'Add to the keep list. Putting your bag away will then leave it in your bag.',
     keepOff: 'The keep list is turned off in the settings (Enabled under Keep), so putting your bag away moves everything.',
@@ -79,7 +85,6 @@
     keepAddTitle: 'Add to the keep list',
     noName: 'No item has that name.',
     bagEmpty: 'Your bag is empty. Type a name above to find any item.',
-    moreResults: '{0} more. Type more of the name to narrow it down.',
     hintBag: 'These are in your bag now. Type a name above to search every item in the game.',
     hintAll: 'Every item in the game',
     hintLoading: 'Items you own (the full item list is still loading)',
@@ -88,16 +93,22 @@
     addKeep: '+ Keep',
     addKeepTip: 'Add to the keep list and keep {0} in your bag',
     nothingSpoils: 'Nothing here spoils.',
-    floorOnlyTip: 'This is only on the floor. "Put floor away" picks it up.',
+    weight: 'Bag weight',
+    sortName: 'Name',
+    sortCount: 'Amount',
+    sortSoon: 'Spoils first',
+    pickUp: 'Pick up',
+    pickUpTip: 'Pick all of this item up off the floor and put it in your bag',
+    spoilsIn: 'Spoils in {0}',
+    amountOf: '{0} of {1}',
+    nowhereToMove: 'You have no other storage at home to move this to.',
     pickItem: 'Pick an item on the left.',
     itemsView: 'Items',
     goBag: 'Put bag away',
     goFloor: 'Put floor away',
     allPlaces: 'All places',
-    placeTip: 'Show only the items in one place',
     totalPlaces: '{1} in total, in {0} places',
     'totalPlaces.one': '{1} in total, in one place',
-    keepingBag: 'keeping {0} in your bag',
     whereIs: 'Where it is',
     rotSpoiled: 'Spoiled',
     rotDay: 'Under a day',
@@ -107,9 +118,7 @@
     putAwayTag: 'Put away by tag',
     putAway: 'Put away',
     take: 'Take',
-    kindBag: 'Bag',
     kindStorage: 'Storage',
-    kindDrawer: 'Drawer',
     kindBasket: 'Basket',
     menuPutAwayTip: 'Put each item in your bag into the storages tagged for it',
     menuFloor: 'Put floor away',
@@ -157,7 +166,7 @@
     takeSomeTip: 'Take {0} from {1} into your bag',
     takeHere: 'Take all',
     takeHereTip: 'Take all of this item from {0} into your bag',
-    amountTip: 'Drag to pick how many to take',
+    amountTip: 'Drag to pick how many',
     noSplit: 'Taking part of a stack needs the Stacking mod, so you can only take all of it from each place.',
     fill: 'Fill bag from storage',
     fillTip: 'Take what your bag is short of from your home storages (never from a drone)',
@@ -279,265 +288,397 @@
     return node;
   }
 
-  function actButton(className, text, action) {
-    var node = el('button', className, text);
-    node.setAttribute('data-act', action);
-
-    return node;
-  }
-  var BELL_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a6 6 0 0 0-6 6v4l-2 3v1h16v-1l-2-3V8a6 6 0 0 0-6-6zm-2 16a2 2 0 0 0 4 0z"/></svg>';
-  var LOOK_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a89a82" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
-  var TONE_ICON = {
-    ok: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>',
-    warn: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 21h20zm-1 6h2v6h-2zm0 8h2v2h-2z"/></svg>',
-    bad: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 21h20zm-1 6h2v6h-2zm0 8h2v2h-2z"/></svg>'
-  };
   var DOT = ' \u00b7 ';
   var DAY_HOURS = 24;
   var WEEK_HOURS = 168;
 
+  // ---- The window ----
+
+  // The shared look is Exiled's Toolkit's (ExiledLook); these are only the parts Storage Hub adds to it.
   var CSS = [
-    '#sh-root{--accent:#FFC83A;--glow:rgba(255,200,58,.35);--text:#f0e8d8;--text2:#cbbfa8;--text3:#a89a82;--text4:#7a6e5a;--line:rgba(220,188,120,.2);--soft:rgba(220,188,120,.11);--card:rgba(70,58,44,.55);--ok:#8cc56a;--warn:#e9b955;--no:#e0876a}',
-    '#sh-root{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(10,6,2,.5);font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:var(--text);user-select:none}',
-    '#sh-root *{box-sizing:border-box}',
-    '.sh-plate{position:relative;width:min(1180px,92vw);height:min(800px,86vh);display:flex;flex-direction:column;padding:20px 22px 16px;border-radius:4px;border:1px solid rgba(220,188,120,.28);background:radial-gradient(ellipse at 15% 0%,rgba(150,100,40,.28),transparent 55%),linear-gradient(180deg,#3a3129 0%,#2b241d 55%,#241e18 100%);box-shadow:0 30px 90px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,230,180,.08)}',
-    '.sh-plate::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent 10%,var(--accent) 50%,transparent 90%);opacity:.6}',
-    '.sh-head{display:flex;align-items:center;gap:14px;flex:none}',
-    '.sh-title{display:flex;align-items:center;font-size:22px;font-weight:700;letter-spacing:5px;text-transform:uppercase;color:#fff}',
-    '.sh-title::before{content:"";width:4px;height:20px;margin-right:12px;background:var(--accent);box-shadow:0 0 10px var(--glow)}',
-    '.sh-sub{flex:1;min-width:0;font-size:13px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.sh-x{width:30px;height:30px;padding:0;border-radius:4px;border:1px solid var(--line);background:none;color:var(--text3);font:inherit;font-size:18px;line-height:28px;cursor:pointer}',
-    '.sh-x:hover{color:var(--accent);border-color:var(--accent)}',
-    '.sh-tabs{display:flex;gap:8px;margin-top:14px;padding-bottom:12px;border-bottom:1px solid var(--soft);flex:none}',
-    '.sh-tab{display:inline-flex;align-items:center;gap:7px;padding:7px 16px;border-radius:4px;border:1px solid var(--line);background:rgba(255,240,210,.04);color:var(--text2);font:inherit;font-size:14px;cursor:pointer}',
-    '.sh-tab:hover{border-color:rgba(255,200,58,.6);color:#fff}',
-    '.sh-tab.sh-on{color:var(--accent);background:rgba(255,200,58,.13);border-color:var(--accent);box-shadow:0 0 12px rgba(255,200,58,.16)}',
-    '.sh-n{min-width:18px;padding:0 5px;border-radius:8px;text-align:center;font-size:11px;background:rgba(255,240,210,.1);color:var(--text2)}',
-    '.sh-tab.sh-on .sh-n{background:var(--accent);color:#2a1f10;font-weight:700}',
-    '.sh-tab .sh-n.sh-bad{background:var(--no);color:#2a1208;font-weight:700}',
-    '.sh-body{flex:1;min-height:0;display:flex;gap:14px;margin-top:14px}',
-    '.sh-col{display:flex;flex-direction:column;min-height:0;padding:14px 16px;border-radius:6px;background:rgba(30,24,18,.45);border:1px solid var(--soft)}',
-    '.sh-left{width:48%;flex:none}',
-    '.sh-right{flex:1;min-width:0}',
-    '.sh-detail{flex:1;min-height:0;display:flex;flex-direction:column}',
-    '.sh-tools{display:flex;gap:8px;flex:none}',
-    '.sh-slot{display:flex;flex:none}','.sh-slot:empty{display:none}','.sh-slot .sh-tools{flex:1;min-width:0}',
-    '.sh-find{flex:1;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:4px;border:1px solid var(--line);background:rgba(20,14,8,.5)}',
-    '.sh-find:focus-within{border-color:rgba(255,200,58,.7)}',
-    '.sh-search{flex:1;min-width:0;height:100%;padding:0;font:inherit;font-size:14px;color:var(--text);background:none;border:none;outline:none;user-select:text}',
-    '.sh-search::placeholder{color:var(--text4)}',
-    '.sh-sel{position:relative;flex:none;max-width:42%;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:4px;border:1px solid var(--line);background:rgba(20,14,8,.5);color:var(--text2);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}',
-    '.sh-sel:hover,.sh-sel.sh-on{border-color:rgba(255,200,58,.6)}',
-    '.sh-sel span{overflow:hidden;text-overflow:ellipsis}',
-    '.sh-menu{position:absolute;right:0;top:40px;z-index:3;min-width:200px;max-height:360px;overflow-y:auto;padding:4px;border-radius:4px;border:1px solid var(--line);background:#2b241d;box-shadow:0 10px 30px rgba(0,0,0,.6);text-align:left}',
-    '.sh-menu div{padding:6px 10px;border-radius:3px;color:var(--text2);overflow:hidden;text-overflow:ellipsis}',
-    '.sh-menu div:hover{background:rgba(255,200,58,.1);color:#fff}',
-    '.sh-menu div.sh-on{color:var(--accent)}',
-    '.sh-list{flex:1;min-height:0;overflow-y:auto;margin-top:10px;padding-right:6px;display:flex;flex-direction:column;gap:5px}',
-    '.sh-list>*{flex:none}',
-    '.sh-list::-webkit-scrollbar{width:5px}',
-    '.sh-list::-webkit-scrollbar-thumb{background:rgba(255,200,58,.3);border-radius:3px}',
-    '.sh-row{display:flex;align-items:center;gap:12px;padding:6px 10px;border-radius:4px;background:var(--card);border:1px solid var(--soft);cursor:pointer}',
-    '.sh-row:hover{background:rgba(84,70,52,.7);border-color:rgba(255,200,58,.35)}',
-    '.sh-row.sh-active{border-color:var(--accent);box-shadow:inset 0 0 0 1px rgba(255,200,58,.25)}',
-    '.sh-row.sh-still{cursor:default;opacity:.75}',
-    '.sh-row.sh-still:hover{background:var(--card);border-color:var(--soft)}',
-    '.sh-icon{flex:none;display:flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(10,8,6,.55);border:1px solid rgba(0,0,0,.5);overflow:hidden;color:var(--text3);font-weight:600}',
-    '.sh-icon img{width:86%;height:86%;object-fit:contain}',
-    '.sh-i32{width:32px;height:32px;font-size:14px}',
-    '.sh-i42{width:42px;height:42px;font-size:17px}',
-    '.sh-i72{width:72px;height:72px;font-size:28px}',
-    '.sh-main{flex:1;min-width:0}',
-    '.sh-name{font-size:15px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.sh-where{font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.sh-where b{color:var(--text2);font-weight:600}',
-    '.sh-where .sh-bagat,.sh-where .sh-bagat b{color:var(--accent)}',
-    '.sh-count{min-width:40px;text-align:right;font-size:16px;font-weight:700;color:var(--accent)}',
-    '.sh-bell{position:relative;flex:none;width:28px;height:28px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0;border-radius:4px;border:1px solid var(--line);background:none;color:var(--text4);font:inherit;cursor:pointer;opacity:0}',
-    '.sh-row:hover .sh-bell,.sh-bell.sh-on,.sh-bell.sh-wide{opacity:1}',
-    '.sh-bell:hover{border-color:rgba(255,200,58,.6);color:var(--text2)}',
-    '.sh-bell.sh-on{color:var(--accent);border-color:rgba(255,200,58,.5)}',
-    '.sh-bell em{position:absolute;top:-7px;right:-7px;padding:0 4px;border-radius:3px;font-style:normal;font-size:10px;font-weight:700;background:var(--accent);color:#2a1f10}',
-    '.sh-bell.sh-wide{width:auto;height:32px;margin-left:auto;padding:0 12px;font-size:13px;color:var(--text2)}',
-    '.sh-bell.sh-wide.sh-on{color:var(--accent)}',
-    '.sh-dhead{display:flex;align-items:center;gap:16px;flex:none}',
-    '.sh-dname{font-size:20px;font-weight:700;color:#fff}',
-    '.sh-dsub{margin-top:3px;font-size:13px;color:var(--text3)}',
-    '.sh-actions{display:flex;align-items:center;gap:8px;margin-top:14px;flex:none}',
-    '.sh-h2{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text2);flex:none}',
-    '.sh-h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}',
-    '.sh-slot+.sh-h2{margin-top:14px}',
-    '.sh-locs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding-right:6px}',
-    '.sh-locs>*{flex:none}',
-    '.sh-locs::-webkit-scrollbar{width:5px}',
-    '.sh-locs::-webkit-scrollbar-thumb{background:rgba(255,200,58,.3);border-radius:3px}',
-    '.sh-loc{display:grid;grid-template-columns:70px minmax(0,1fr) 50px 110px;align-items:center;gap:10px;padding:7px 10px;border-radius:4px;background:var(--card);border:1px solid var(--soft)}',
-    '.sh-kind{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3)}',
-    '.sh-loc.sh-bag{border-color:rgba(255,200,58,.35);background:rgba(255,200,58,.07)}',
-    '.sh-loc.sh-bag .sh-kind{color:var(--accent)}',
-    '.sh-loc.sh-drawer .sh-kind{color:#c9a77a}',
-    '.sh-loc .sh-lname{font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.sh-loc .sh-lcount{text-align:right;font-weight:700;color:var(--text)}',
-    '.sh-loc .sh-add{width:100%}',
-    '.sh-amt{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1fr) 110px;align-items:center;gap:10px}',
-    '.sh-range{width:100%;height:18px;margin:0;accent-color:#FFC83A;cursor:pointer}',
-    '.sh-fill{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:4px;border:1px solid rgba(255,200,58,.3);background:rgba(255,200,58,.06)}',
-    '.sh-fill .sh-hint{flex:1;min-width:0}',
-    '.sh-add.sh-dim{opacity:.5}',
-    '.sh-chip.sh-none{color:#2a1208;background:var(--no);font-weight:700}',
-    '.sh-add{height:30px;padding:0 14px;border-radius:4px;border:1px solid rgba(255,200,58,.6);background:rgba(255,200,58,.12);color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}',
-    '.sh-add:hover{background:rgba(255,200,58,.22)}',
-    '.sh-add.sh-sm{height:26px;padding:0 10px;font-size:12px}',
-    '.sh-btn{height:34px;padding:0 14px;border-radius:4px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(92,78,60,.9),rgba(66,55,42,.92));color:var(--text);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}',
-    '.sh-btn.sh-sm{height:30px}',
-    '.sh-btn:hover{border-color:var(--accent)}',
-    '.sh-go{height:46px;padding:0 26px;border-radius:4px;border:1px solid #ffd36a;background:linear-gradient(180deg,#ffd25a,#e8a91c);color:#2a1f10;font:inherit;font-size:16px;font-weight:800;letter-spacing:2px;text-transform:uppercase;box-shadow:0 0 16px rgba(255,200,58,.25);cursor:pointer;white-space:nowrap}',
-    '.sh-go:hover{background:linear-gradient(180deg,#ffdc78,#f0b42c)}',
-    '.sh-tab,.sh-row,.sh-btn,.sh-add,.sh-bell,.sh-sel{transition:background-color .12s,border-color .12s,color .12s,opacity .12s}',
-    '.sh-foot{display:flex;align-items:center;gap:10px;margin-top:14px;flex:none}',
-    '.sh-status{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text3)}',
-    '.sh-status svg{flex:none}',
-    '.sh-status span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.sh-status.sh-ok{color:var(--ok)}',
-    '.sh-status.sh-warn{color:var(--warn)}',
-    '.sh-status.sh-bad{color:var(--no)}',
-    '.sh-keys{margin-right:6px;font-size:12px;color:var(--text4);white-space:nowrap}',
-    '.sh-empty{margin:auto;padding:20px;text-align:center;font-size:13px;color:var(--text3)}',
-    '.sh-hint{flex:none;font-size:13px;color:var(--text3)}',
-    '.sh-g{display:flex;align-items:center;gap:8px;padding:8px 2px 2px;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text2)}',
-    '.sh-g::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}',
-    '.sh-g .sh-gc{order:2;font-weight:400;letter-spacing:0;color:var(--text4)}',
-    '.sh-g:first-child{padding-top:0}',
-    '.sh-ttl{flex:none;min-width:72px;padding:3px 8px;border-radius:3px;text-align:center;font-size:12px;font-weight:700;color:var(--text2);background:rgba(255,240,210,.07)}',
-    '.sh-ttl.sh-warn{color:var(--warn);background:rgba(233,185,85,.12)}',
-    '.sh-ttl.sh-bad{color:#2a1208;background:var(--no)}',
-    '.sh-row.sh-keep{cursor:default;padding:7px 10px}',
-    '.sh-row.sh-keep:hover{background:var(--card);border-color:var(--soft)}',
-    '.sh-keep-zero .sh-name{color:var(--text3)}',
-    '.sh-held{font-size:12px;color:var(--text3)}',
-    '.sh-held-short{color:var(--warn)}',
-    '.sh-meter{height:4px;margin-top:5px;border-radius:2px;background:rgba(255,240,210,.08);overflow:hidden}',
-    '.sh-meter i{display:block;height:100%;background:var(--ok)}',
-    '.sh-meter i.sh-low{background:var(--warn)}',
-    '.sh-step{flex:none;display:flex;align-items:center;height:30px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:rgba(20,14,8,.5)}',
-    '.sh-step .sh-stepb{width:28px;height:100%;padding:0;border:none;background:rgba(255,240,210,.06);color:var(--text2);font:inherit;font-size:15px;cursor:pointer}',
-    '.sh-step .sh-stepb:hover{color:var(--accent);background:rgba(255,200,58,.12)}',
-    '.sh-amount{width:52px;height:100%;padding:0 4px;text-align:center;font:inherit;font-size:14px;font-weight:700;color:var(--accent);background:transparent;border:none;outline:none;user-select:text}',
-    '.sh-amount:focus{background:rgba(255,200,58,.14)}',
-    '.sh-amount::-webkit-outer-spin-button,.sh-amount::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}',
-    '.sh-del{flex:none;width:26px;height:26px;padding:0;border:none;border-radius:4px;background:none;color:var(--text4);font:inherit;font-size:16px;cursor:pointer}',
-    '.sh-del:hover{color:var(--no);background:rgba(224,135,106,.12)}',
-    '.sh-banner{flex:none;padding:8px 10px;border-radius:4px;border:1px solid rgba(224,135,106,.6);background:rgba(224,135,106,.12);font-size:13px;color:#f0c0ab}',
-    '.sh-pick{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:4px;border:1px solid transparent}',
-    '.sh-pick:hover{background:rgba(255,240,210,.05);border-color:var(--soft)}',
-    '.sh-pick .sh-pname{flex:1;min-width:0;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.sh-chip{flex:none;padding:1px 7px;border-radius:3px;font-size:11px;color:var(--text3);background:rgba(255,240,210,.07)}',
-    '.sh-chip.sh-on{color:var(--accent);background:rgba(255,200,58,.12)}'
+    '#sh-root{z-index:2147483000}',
+    '.sh-win{width:min(1400px,96vw);height:min(800px,92vh)}',
+    '.sh-win .ex-tabs{align-self:stretch;align-items:center;background:transparent}',
+    '.sh-win .ex-head .ex-tab{flex:none;padding:0 14px;border-radius:8px 8px 0 0}',
+    '.sh-win .ex-side{width:236px}',
+    '.sh-win .ex-det{width:372px}',
+    '.sh-win .ex-row.on{background:#51442f}',
+    '.sh-win .ex-row.on:hover{background:#5a4b34}',
+    '.sh-pic{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;color:#a9a196;font-size:16px;font-weight:700}',
+    '.sh-pic img{width:100%;height:100%;object-fit:contain}',
+    '.sh-pic svg{width:22px;height:22px}',
+    '.sh-pic.s28{width:28px;height:28px}',
+    '.sh-pic.s60{width:60px;height:60px;font-size:28px}',
+    '.sh-win .ex-find svg{flex:none;width:16px;height:16px;color:#a9a196}',
+    '.sh-place{margin-bottom:4px}',
+    '.sh-place .ex-two>*{white-space:normal;overflow-wrap:anywhere}',
+    '.sh-place .ex-bar{margin-top:3px}',
+    '.sh-load{padding:0 8px 4px 0}',
+    '.sh-load .ex-bar{height:6px}',
+    '.sh-top{display:flex;align-items:center;gap:8px;padding-right:8px}',
+    '.sh-top .ex-find{flex:1;margin:0}',
+    '.sh-top .ex-chips{padding:0;flex-wrap:nowrap}',
+    '.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px;padding-bottom:10px}',
+    '.sh-tile{position:relative;display:flex;flex-direction:column;align-items:center;min-height:138px;padding:8px 6px 6px;text-align:center}',
+    '.sh-tile .sh-pic{width:60px;height:60px;font-size:26px}',
+    '.sh-tname{width:100%;margin-top:4px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}',
+    '.sh-twhere{width:100%;margin-top:auto;padding-top:3px;color:#a9a196;font-size:12px;line-height:1.25;overflow-wrap:anywhere}',
+    '.sh-count{position:absolute;right:6px;top:50px;padding:0 6px;border-radius:7px;background:#0f0c0a;font-size:14px;font-weight:700;line-height:20px}',
+    '.sh-left{position:absolute;left:6px;top:6px;padding:0 6px;border-radius:7px;background:#0f0c0a;color:#a9a196;font-size:11px;font-weight:700;line-height:17px}',
+    '.sh-left:empty{display:none}',
+    '.sh-bell{position:absolute;right:4px;top:4px;display:flex;align-items:center;gap:3px;height:22px;padding:0 5px;border:0;border-radius:7px;background:#40372d;color:#d9cfc0;font:inherit;font-size:11px;font-weight:700;cursor:pointer;visibility:hidden}',
+    '.sh-bell svg{width:13px;height:13px}',
+    '.sh-bell b:empty{display:none}',
+    '.sh-tile:hover .sh-bell,.sh-bell.on{visibility:visible}',
+    '.sh-bell:hover{background:#5a4d3e}',
+    '.sh-bell.on{background:#51442f;color:#ffc933}',
+    '.sh-group{padding:8px 0 6px}',
+    '.sh-rows{display:flex;flex-direction:column;gap:4px;padding-bottom:6px}',
+    '.sh-rows .ex-two>*,.sh-body .ex-two>*{white-space:normal;overflow-wrap:anywhere}',
+    '.sh-num{min-width:34px;flex:none;font-size:15px;text-align:right}',
+    '.sh-time{min-width:78px;flex:none;color:#a9a196;font-weight:700;text-align:right}',
+    '.sh-held{max-width:260px;margin-top:4px}',
+    '.sh-stored{flex:none;max-width:130px;color:#a9a196;font-size:12px;text-align:right}',
+    '.sh-body{display:flex;flex-direction:column;gap:10px;padding:12px 8px 12px 12px}',
+    '.sh-pad{display:flex;flex-direction:column;flex:none;gap:6px;padding:12px 12px 0}',
+    '.sh-pad .ex-find{margin:0}',
+    '.sh-acts{display:flex;flex-wrap:wrap;gap:8px}',
+    '.sh-acts .ex-go{flex:1 1 auto}',
+    '.sh-box{padding:8px 10px;border-radius:10px;background:#211b16}',
+    '.sh-box .ex-line{min-height:28px}',
+    '.ex-main .sh-box{margin-right:8px}',
+    '.sh-amount{width:58px;text-align:center}',
+    '.sh-amount::-webkit-inner-spin-button{display:none}',
+    '.sh-loc{margin-bottom:4px;border-radius:8px;background:#1b1612}',
+    '.sh-loc .ex-row{background:transparent}',
+    '.sh-loc .ex-row.act:hover{background:#352d25}',
+    '.sh-fold{padding:4px 8px 8px}',
+    '.sh-slide{display:flex;align-items:center;gap:8px;padding-bottom:8px}',
+    '.sh-slide input{flex:1;min-width:0;height:18px;margin:0;accent-color:#ffc933;cursor:pointer}',
+    '.sh-slide b{flex:none;color:#d9cfc0}',
+    '.sh-to{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;margin-top:4px;padding:3px 8px;border:0;border-radius:8px;background:#2c251e;color:#f4efe6;font:inherit;text-align:left;cursor:pointer}',
+    '.sh-to:hover{background:#40372d}',
+    '.sh-to span{flex:1;min-width:0;overflow-wrap:anywhere}',
+    '.sh-to small{flex:none;color:#a9a196;font-size:12px}'
   ].join('\n');
+
+  var UI_SIZE_NAME = 'StorageHub';
+  // How many tiles or rows a list starts with, and how many more each time its end comes near.
+  var LIST_STEP = 48;
+  var VIEWS = ['items', 'rot', 'keep'];
+  var SORTS = [['name', 'sortName'], ['count', 'sortCount'], ['soon', 'sortSoon']];
+  var ALMOST_FULL = 0.85;
+  var BELL_PATH = 'M12 2a6 6 0 0 0-6 6v4l-2 3v1h16v-1l-2-3V8a6 6 0 0 0-6-6zm-2 16a2 2 0 0 0 4 0z';
+  var FIND_PATH = 'M10.5 3a7.5 7.5 0 1 0 4.7 13.3l4.3 4.2 1.4-1.4-4.2-4.3A7.5 7.5 0 0 0 10.5 3zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z';
+  var PLACE_PATHS = {
+    all: 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z',
+    bag: 'M9 6V5a3 3 0 0 1 6 0v1h1a3 3 0 0 1 3 3v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V9a3 3 0 0 1 3-3zm2 0h2V5a1 1 0 0 0-2 0zm-3 7v5h8v-5z',
+    storage: CHEST_PATH,
+    drawer: 'M4 4h16v7H4zm0 9h16v7H4zm6-6v2h4V7zm0 9v2h4v-2z',
+    basket: 'M7 9 11 3l1.6 1L9.300 9h5.4L11.400 4 13 3l4 6h4v2h-1l-2 10H6L4 11H3V9z',
+    drone: 'M3 5h7v2H7.500v2H10l1-1h2l1 1h2.500V7H14V5h7v2h-2.500v3L16 13v4h-2v-3h-4v3H8v-4l-2.500-3V7H3z',
+    floor: 'M3 17h18v3H3zm5-9h8v7H8z'
+  };
+  var compareNames = new Intl.Collator().compare;
+  // Pictures that did not load, by path, so the letter is shown from then on.
+  var brokenPictures = {};
+
+  function look() {
+    return window.ExiledLook;
+  }
+
+  function put(parent) {
+    for (var i = 1; i < arguments.length; i++) parent.appendChild(arguments[i]);
+
+    return parent;
+  }
+
+  function act(node, action, args) {
+    look().attr(node, 'data-act', action);
+    look().attr(node, 'data-args', args);
+
+    return node;
+  }
+
+  function svg(path) {
+    var holder = el('div');
+
+    holder.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="' + path + '"/></svg>';
+
+    return holder.firstChild;
+  }
+
+  function pic(className) {
+    var node = el('div', 'sh-pic' + (className ? ' ' + className : ''));
+
+    node.shImg = el('img');
+    node.shLetter = el('span');
+
+    return put(node, node.shImg, node.shLetter);
+  }
+
+  // An item's picture, or the first letter of its name without one.
+  function drawPic(node, item) {
+    var src = item.icon && !brokenPictures[item.icon] ? item.icon : '';
+
+    look().img(node.shImg, src);
+    look().text(node.shLetter, src ? '' : String(item.name || '?').charAt(0).toUpperCase());
+  }
+
+  // A place's picture: the furniture's picture, or a drawn sign for its kind.
+  function placePic(className) {
+    var node = el('div', 'sh-pic' + (className ? ' ' + className : ''));
+
+    node.shImg = el('img');
+    node.shSign = el('span');
+
+    return put(node, node.shImg, node.shSign);
+  }
+
+  function drawPlacePic(node, place) {
+    var src = place.icon && !brokenPictures[place.icon] ? place.icon : '';
+    var sign = src ? '' : place.drone ? 'drone' : PLACE_PATHS[place.kind] ? place.kind : 'storage';
+
+    look().img(node.shImg, src);
+
+    if (node.shSignName === sign) return;
+
+    node.shSignName = sign;
+    node.shSign.textContent = '';
+
+    if (sign) node.shSign.appendChild(svg(PLACE_PATHS[sign]));
+  }
+
+  function find(key) {
+    var box = el('div', 'ex-find');
+    var field = el('input');
+
+    field.type = 'text';
+    field.setAttribute('data-find', key);
+    box.shField = field;
+
+    return put(box, svg(FIND_PATH), field);
+  }
 
   function build() {
     if (ui && document.body.contains(ui.root)) return;
 
+    var made = { root: el('div', 'ex-mask ex-ui'), win: el('div', 'ex-win sh-win unity-interactive') };
+
+    made.root.id = 'sh-root';
+    made.root.style.display = 'none';
+    put(made.root, made.win);
+    ui = made;
+    buildHead();
+    buildSide();
+    buildMain();
+    buildDetail();
+    buildFoot();
+    put(ui.win, ui.head, put(el('div', 'ex-cols'), ui.side, ui.main, ui.det), ui.foot);
+    document.body.appendChild(ui.root);
+    look().dress(document);
     addPanelStyle();
+    // The mask fills the screen at any size, so the window on it is what follows the UI size and has to fit.
+    uiSize(ui.root, { mod: UI_SIZE_NAME, fit: ui.win });
+    listen(ui.root);
+    watchTips(document, ui.root);
+  }
 
-    var root = el('div');
-    root.id = 'sh-root';
-    var plate = el('div', 'sh-plate');
-    var head = el('div', 'sh-head');
-    var sub = el('div', 'sh-sub');
-    head.appendChild(el('div', 'sh-title', 'Storage Hub'));
-    head.appendChild(sub);
-    var x = el('button', 'sh-x', TIMES);
-    x.setAttribute('data-act', 'close');
-    head.appendChild(x);
+  function buildHead() {
+    ui.sub = el('div', 'ex-sub');
+    ui.tabs = el('div', 'ex-tabs');
+    ui.x = act(el('button', 'ex-x', TIMES), 'close');
+    ui.head = put(el('div', 'ex-head'), put(el('div', 'ex-logo'), svg(CHEST_PATH)), put(el('div'), el('div', 'ex-title', 'Storage Hub'), ui.sub), el('div', 'ex-gap'), ui.tabs, ui.x);
+  }
 
-    var tabs = el('div', 'sh-tabs');
-    var tabNodes = {};
-    ['items', 'rot', 'keep'].forEach(function (view) {
-      var tab = withArgs(el('button', 'sh-tab'), view);
-      tab.setAttribute('data-act', 'view');
-      tab.appendChild(el('span'));
-      tab.appendChild(el('span', 'sh-n'));
-      tabs.appendChild(tab);
-      tabNodes[view] = tab;
+  function buildSide() {
+    ui.loadName = el('span');
+    ui.loadText = el('b');
+    ui.loadBar = put(el('div', 'ex-bar'), el('i'));
+    ui.load = put(el('div', 'sh-load'), put(el('div', 'ex-line'), ui.loadName, ui.loadText), ui.loadBar);
+    ui.places = el('div', 'ex-scroll');
+    ui.side = put(el('div', 'ex-side'), ui.load, ui.places);
+  }
+
+  function buildMain() {
+    var box = find('items');
+
+    ui.search = box.shField;
+    ui.sorts = el('div', 'ex-chips');
+    ui.top = put(el('div', 'sh-top'), box, ui.sorts);
+    ui.cats = el('div', 'ex-chips');
+    ui.banner = el('div', 'sh-box ex-warn');
+    ui.fillText = el('span');
+    ui.fillGo = act(el('button', 'ex-go'), 'keepFill');
+    ui.fill = put(el('div', 'sh-box'), put(el('div', 'ex-line'), ui.fillText, ui.fillGo));
+    ui.note = el('div', 'ex-note');
+    ui.grid = el('div', 'sh-grid');
+    ui.rot = el('div');
+    ui.kept = el('div', 'sh-rows');
+    ui.list = put(el('div', 'ex-scroll'), ui.note, ui.grid, ui.rot, ui.kept);
+    ui.main = put(el('div', 'ex-main'), ui.top, ui.cats, ui.banner, ui.fill, ui.list);
+    ui.listGrow = look().grow(ui.list, function () {
+      if (!state.isOpen || state.drawn >= state.found) return;
+
+      state.drawn += LIST_STEP;
+      renderList();
+      ui.listGrow.again();
     });
+  }
 
-    // The search and the place filter sit above the list, or above the add list on the right in the keep view.
-    var tools = el('div', 'sh-tools');
-    var find = el('div', 'sh-find');
-    find.innerHTML = LOOK_ICON;
-    var search = el('input', 'sh-search');
-    search.type = 'text';
-    find.appendChild(search);
-    var place = el('div', 'sh-sel');
-    tools.appendChild(find);
-    tools.appendChild(place);
+  function buildDetail() {
+    ui.det = el('div', 'ex-det');
+    buildItemDetail();
+    buildKeepAdd();
+    put(ui.det, ui.item, ui.addTop, ui.adds);
+  }
 
-    var body = el('div', 'sh-body');
-    var left = el('div', 'sh-col sh-left');
-    var leftTools = el('div', 'sh-slot');
-    var list = el('div', 'sh-list');
-    var right = el('div', 'sh-col sh-right');
-    var rightTools = el('div', 'sh-slot');
-    var detail = el('div', 'sh-detail');
-    leftTools.appendChild(tools);
-    left.appendChild(leftTools);
-    left.appendChild(list);
-    right.appendChild(rightTools);
-    right.appendChild(detail);
-    body.appendChild(left);
-    body.appendChild(right);
+  function buildItemDetail() {
+    ui.plate = pic('s60');
+    ui.name = el('div', 'ex-name');
+    ui.total = el('div', 'ex-soft');
+    ui.spoils = el('span', 'ex-pill');
+    ui.takeAll = el('button', 'ex-go');
+    ui.putAway = el('button', 'ex-go alt');
+    ui.keepLabel = el('span');
+    ui.keepAdd = el('button', 'ex-btn');
+    ui.keepStep = stepper();
+    ui.keepDrop = act(el('button', 'ex-btn danger', TIMES), 'keepRemove');
+    ui.whereIs = el('div', 'ex-h');
+    ui.noSplit = el('div', 'ex-soft');
+    ui.locs = el('div');
+    ui.pick = el('div', 'ex-note');
+    ui.itemParts = put(el('div', 'sh-body'),
+      put(el('div', 'ex-dtop'), put(el('div', 'ex-plate'), ui.plate), put(el('div', 'ex-two'), ui.name, ui.total, ui.spoils)),
+      put(el('div', 'sh-acts'), ui.takeAll, ui.putAway),
+      put(el('div', 'sh-box'), put(el('div', 'ex-line'), ui.keepLabel, ui.keepAdd, ui.keepStep, ui.keepDrop)),
+      ui.whereIs, ui.noSplit, ui.locs);
+    ui.item = put(el('div', 'ex-scroll'), ui.pick, ui.itemParts);
+    ui.movesGrow = look().grow(ui.item, function () {
+      if (!state.isOpen || !state.moves || state.moves.drawn >= (state.moves.list || []).length) return;
 
-    var foot = el('div', 'sh-foot');
-    var status = el('div', 'sh-status');
-    var closeKeys = el('span', 'sh-keys');
-    var floorButton = button('', 'putAwayFloor');
-    var bagButton = el('button', 'sh-go');
-    bagButton.setAttribute('data-act', 'putAwayBag');
-    foot.appendChild(status);
-    foot.appendChild(closeKeys);
-    foot.appendChild(floorButton);
-    foot.appendChild(bagButton);
+      state.moves.drawn += LIST_STEP;
+      renderDetail();
+      ui.movesGrow.again();
+    });
+  }
 
-    plate.appendChild(head);
-    plate.appendChild(tabs);
-    plate.appendChild(body);
-    plate.appendChild(foot);
-    root.appendChild(plate);
+  function buildKeepAdd() {
+    var box = find('adds');
 
-    document.body.appendChild(root);
-    // The mask fills the screen at any size, so the plate on it is what follows the UI size and has to fit.
-    uiSize(plate);
+    ui.addSearch = box.shField;
+    ui.addTitle = el('div', 'ex-h');
+    ui.addHint = el('div', 'ex-soft');
+    ui.addTop = put(el('div', 'sh-pad'), ui.addTitle, box, ui.addHint);
+    ui.addNote = el('div', 'ex-note');
+    ui.addRows = el('div', 'sh-rows');
+    ui.adds = put(el('div', 'ex-scroll'), put(el('div', 'sh-body'), ui.addNote, ui.addRows));
+    ui.addsGrow = look().grow(ui.adds, function () {
+      if (!state.isOpen || state.addsDrawn >= state.addsFound) return;
 
+      state.addsDrawn += LIST_STEP;
+      renderKeepAdd();
+      ui.addsGrow.again();
+    });
+  }
+
+  function buildFoot() {
+    ui.status = el('div', 'ex-say');
+    ui.closeKeys = el('span');
+    ui.floorButton = act(el('button', 'ex-btn'), 'putAwayFloor');
+    ui.bagButton = act(el('button', 'ex-go'), 'putAwayBag');
+    ui.foot = put(el('div', 'ex-foot'), ui.status, ui.closeKeys, ui.floorButton, ui.bagButton);
+  }
+
+  function addPanelStyle() {
+    withToolkit(function (toolkit) { toolkit.addStyle(document, 'sh-style', CSS); });
+  }
+
+  function listen(root) {
     root.addEventListener('click', onClick);
-    watchTips(document, root);
-    // Clicks inside the plate must not reach the game pages underneath; the mask itself closes nothing on purpose.
+    // Clicks inside the window must not reach the game pages underneath; the mask itself closes nothing on purpose.
     root.addEventListener('mousedown', function (e) {
       isPointerDown = true;
       e.stopPropagation();
     });
-    // The same function every build, so a rebuilt panel does not add a second listener.
+    // The same function every build, so a rebuilt window does not add a second listener.
     document.addEventListener('mouseup', releasePointer, true);
-    search.addEventListener('input', function () {
-      state.query = search.value;
+    root.addEventListener('input', onInput);
+    root.addEventListener('focusin', function (e) {
+      if (!isTextBox(e.target)) return;
 
-      if (state.view === 'keep') renderDetail();
-      else renderList();
+      send('focus|1');
+
+      if (e.target.hasAttribute('data-keep')) e.target.select();
     });
-    search.addEventListener('focus', function () { send('focus|1'); });
-    search.addEventListener('blur', function () { send('focus|0'); });
-    search.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') send('close');
-      e.stopPropagation();
-    });
-    // A broken icon path swaps to the first-letter placeholder; error events do not bubble, so capture them.
+    root.addEventListener('focusout', onLeave);
+    root.addEventListener('keydown', onKey);
+    // The arrow keys step a typed number like - and +; the mouse wheel does not, so scrolling the list cannot change it.
+    root.addEventListener('wheel', function (e) {
+      if (e.target === document.activeElement && e.target.hasAttribute('data-keep')) e.preventDefault();
+    }, { passive: false });
+    // Error events do not bubble, so they are caught on the way down.
     root.addEventListener('error', function (e) {
-      var img = e.target;
+      var src = e.target && e.target.tagName === 'IMG' ? e.target.getAttribute('src') : null;
 
-      if (img && img.tagName === 'IMG' && img.parentNode) img.parentNode.textContent = img.getAttribute('data-letter') || '?';
+      if (!src || brokenPictures[src]) return;
+
+      brokenPictures[src] = true;
+      render();
     }, true);
+  }
 
-    ui = { root: root, x: x, sub: sub, tabs: tabNodes, tools: tools, leftTools: leftTools, rightTools: rightTools, search: search, place: place, bagButton: bagButton, floorButton: floorButton, closeKeys: closeKeys, list: list, detail: detail, status: status };
+  function isTextBox(node) {
+    return node.tagName === 'INPUT' && node.type !== 'range';
+  }
+
+  function onInput(e) {
+    var field = e.target;
+    var list = field.getAttribute('data-find');
+
+    if (field.type === 'range') {
+      takeAmounts[field.getAttribute('data-args')] = Number(field.value);
+      renderDetail();
+    } else if (list === 'items') {
+      state.query = field.value;
+      restart();
+    } else if (list === 'adds') {
+      state.addQuery = field.value;
+      state.addsDrawn = LIST_STEP;
+      ui.adds.scrollTop = 0;
+      renderKeepAdd();
+    }
+  }
+
+  // An amount is saved when its box is left rather than on every change. A button clicked to leave the box acts on top
+  // of the typed amount, since the redraw waits for that click.
+  function onLeave(e) {
+    var field = e.target;
+
+    if (!isTextBox(field)) return;
+
+    send('focus|0');
+
+    var id = field.getAttribute('data-keep');
+
+    if (id == null) return;
+    if (field.value !== '' && field.value !== field.shShown) recordKeep(id, Number(field.value));
+
+    field.shShown = null;
+    render();
+  }
+
+  // Enter saves an amount. Esc puts it back and closes the window, as Esc in a search box does.
+  function onKey(e) {
+    if (!isTextBox(e.target)) return;
+
+    e.stopPropagation();
+
+    if (e.key === 'Enter' && e.target.hasAttribute('data-keep')) e.target.blur();
+    if (e.key !== 'Escape') return;
+
+    putBackTypedAmount();
+    send('close');
   }
 
   // The click comes straight after mouseup, so the held redraw runs once it is through.
@@ -556,90 +697,116 @@
     if (state.isOpen) render();
   }
 
-  // The style outlives a lost panel root, so a rebuild must not stack another copy of it.
-  function addPanelStyle() {
-    if (document.getElementById('sh-style')) return;
-
-    var style = el('style');
-    style.id = 'sh-style';
-    style.textContent = CSS;
-    document.head.appendChild(style);
-  }
-
-  function onClick(e) {
-    var target = e.target.closest('[data-act],[data-item]');
-    var act = target ? target.getAttribute('data-act') : null;
-
-    // Any click outside the place menu closes it.
-    if (state.isPlaceOpen && act !== 'placeMenu' && act !== 'placePick') {
-      state.isPlaceOpen = false;
-      renderPlace();
-    }
-
-    if (!target) return;
-
-    e.stopPropagation();
-    var item = target.getAttribute('data-item');
-
-    if (item != null) {
-      state.selected = item;
+  // What a click does without asking the game for anything but a list; every other button is a move.
+  var PAGE_ACTIONS = {
+    close: function () { send('close'); },
+    view: function (view) { showView(view); },
+    item: function (id) {
+      state.selected = id;
+      openPlace(null);
+      ui.item.scrollTop = 0;
       renderList();
       renderDetail();
+    },
+    place: function (id) {
+      state.place = id || null;
+      state.sorted = null;
 
-      return;
+      if (state.view === 'keep') showView('items');
+      else restart();
+    },
+    cat: function (id) {
+      state.cat = id || null;
+      restart();
+    },
+    sort: function (sort) {
+      state.sort = sort;
+      state.sorted = null;
+      restart();
+    },
+    loc: function (id) {
+      openPlace(state.at === id ? null : id);
+      renderDetail();
     }
+  };
 
+  function onClick(e) {
+    var target = e.target.closest('[data-act]');
+
+    if (!target || !ui.root.contains(target)) return;
+
+    e.stopPropagation();
+
+    var action = target.getAttribute('data-act');
     var args = target.getAttribute('data-args');
+    var own = Object.prototype.hasOwnProperty.call(PAGE_ACTIONS, action) ? PAGE_ACTIONS[action] : Object.prototype.hasOwnProperty.call(KEEP_ACTIONS, action) ? KEEP_ACTIONS[action] : null;
 
-    // Switching lists is the page's own business; the game is only asked for the item catalog the keep view searches.
-    if (act === 'view') {
-      showView(args);
-
-      return;
-    }
-
-    if (act === 'placeMenu') {
-      state.isPlaceOpen = !state.isPlaceOpen;
-      renderPlace();
+    if (own) {
+      own(args);
 
       return;
     }
 
-    if (act === 'placePick') {
-      state.place = args || null;
-      state.isPlaceOpen = false;
-      ui.list.scrollTop = 0;
-      renderPlace();
-      renderList();
+    if (action === 'keepFill') flushPendingKeeps();
 
-      return;
-    }
+    // The item acted on stays the one shown, whatever the move does to the list.
+    var item = state.view === 'keep' ? null : shownItem();
 
-    if (Object.prototype.hasOwnProperty.call(KEEP_ACTIONS, act)) {
-      KEEP_ACTIONS[act](args);
+    if (item) state.selected = item.id;
 
-      return;
-    }
-
-    if (act === 'close') {
-      send(act);
-
-      return;
-    }
-
-    if (act === 'keepFill') flushPendingKeeps();
-
-    sendAction(args ? act + '|' + args : act);
+    sendAction(args ? action + '|' + args : action);
   }
 
   function showView(view) {
     state.view = view;
-    state.isPlaceOpen = false;
+
+    if (view === 'keep') askForCatalog();
+
+    restart();
+  }
+
+  // The list from its top, with nothing picked, so the first item found is the one shown beside it.
+  function restart() {
+    state.drawn = LIST_STEP;
+    state.selected = null;
+    openPlace(null);
     ui.list.scrollTop = 0;
-
-    if (state.view === 'keep') askForCatalog();
-
+    ui.item.scrollTop = 0;
     render();
+  }
+
+  // Opens one place under "Where it is", with the amount to move and where it can go. The game answers with ranks().
+  function openPlace(ownerId) {
+    var item = ownerId == null ? null : shownItem();
+
+    state.at = ownerId;
+    state.moves = null;
+
+    if (item) state.selected = item.id;
+    if (!item || !canMoveFrom(storageOf(ownerId))) return;
+
+    state.moves = { cfg: item.id, from: ownerId, list: null, drawn: LIST_STEP };
+    askMoves();
+  }
+
+  function askMoves() {
+    if (state.moves) send('ranks|' + state.moves.cfg + '|' + state.moves.from);
+  }
+
+  // The answer to askMoves. False when this window did not ask, so the bag column can have it.
+  function takeMoves(data) {
+    var moves = state.moves;
+
+    if (!state.isOpen || !moves || !data || String(data.cfg) !== moves.cfg || String(data.from) !== moves.from) return false;
+
+    moves.list = (data.list || []).map(function (row) { return { id: String(row[0]), rank: row[1], number: row[2] }; });
+    renderDetail();
+
+    return true;
+  }
+
+  function canMoveFrom(storage) {
+    return storage.kind === 'bag' || storage.kind === 'floor' || (storage.kind === 'storage' && !storage.drone);
   }
 
   function askForCatalog() {
@@ -772,7 +939,7 @@
   }
 
   function matches(item, words) {
-    var name = String(item.name).toLowerCase();
+    var name = item.low || String(item.name).toLowerCase();
 
     for (var i = 0; i < words.length; i++) {
       if (name.indexOf(words[i]) < 0) return false;
@@ -781,474 +948,348 @@
     return true;
   }
 
-  function searchWords() {
-    return state.query.toLowerCase().split(/\s+/).filter(Boolean);
-  }
-
-  function visibleItems() {
-    var words = searchWords();
-    var place = state.place;
-
-    return state.data.items.filter(function (item) {
-      return matches(item, words) && (place == null || item.at.some(function (at) { return String(at[0]) === place; }));
-    });
-  }
-
-  function visibleRot() {
-    var words = searchWords();
-
-    return (state.data.rot || []).filter(function (row) { return matches(row, words); });
-  }
-
-  function icon(item, sizeClass) {
-    var box = el('div', 'sh-icon ' + sizeClass);
-    var letter = String(item.name || '?').charAt(0).toUpperCase();
-
-    if (item.icon) {
-      var img = el('img');
-      img.setAttribute('data-letter', letter);
-      img.src = item.icon;
-      box.appendChild(img);
-    } else {
-      box.textContent = letter;
-    }
-
-    return box;
+  function wordsOf(query) {
+    return query.toLowerCase().split(/\s+/).filter(Boolean);
   }
 
   function findItem(id) {
-    var items = state.data.items;
-
-    for (var i = 0; i < items.length; i++) {
-      if (String(items[i].id) === String(id)) return items[i];
-    }
-
-    return null;
+    return state.items[id] || null;
   }
 
   function storageOf(id) {
-    var storages = state.data.storages;
-
-    for (var i = 0; i < storages.length; i++) {
-      if (storages[i].id === id) return storages[i];
-    }
-
-    return { id: id, name: 'Storage ' + id, kind: 'storage' };
+    return state.places[id] || { id: id, name: 'Storage ' + id, kind: 'storage' };
   }
 
-  function renderHeader() {
-    var homes = state.data.storages.filter(function (s) { return s.kind !== 'bag'; }).length;
-    var subtitles = {
-      items: say('subItems', state.data.items.length, say('storages', homes)),
-      rot: say('subRot', homes),
-      keep: say('subKeep')
-    };
-    var rot = state.data.rot || [];
-    ui.sub.textContent = subtitles[state.view];
-    ui.search.placeholder = say(state.view === 'keep' ? 'searchKeep' : 'search');
-    renderTab('items', say('itemsView'), say('itemsTip'), state.data.items.length, false);
-    renderTab('rot', say('rotView'), say('rotTip'), rot.length, rot.some(function (row) { return row.urgent; }));
-    renderTab('keep', say('keepView'), say('keepTip'), keepRows().length, false);
-    ui.bagButton.textContent = say('goBag');
-    tipFor(ui.bagButton, say('putAwayBag'));
-    ui.floorButton.textContent = say('goFloor');
-    tipFor(ui.floorButton, say('putAwayFloor'));
-    tipFor(ui.x, say('closeTip'));
-    ui.closeKeys.textContent = window.__storagehubToggleKey ? say('closeKeys', window.__storagehubToggleKey) : say('escClose');
+  // ---- What the plugin sends ----
 
-    // The keep view searches every item for the add list on the right, so the search box moves over there.
-    var slot = state.view === 'keep' ? ui.rightTools : ui.leftTools;
+  // Everything when data.full is set, and otherwise only what changed: whole sections, the items that differ and the
+  // ids of those that are gone.
+  function take(data) {
+    if (!data) return;
+    if (data.full) state.items = {};
 
-    if (ui.tools.parentNode !== slot) slot.appendChild(ui.tools);
+    ['rot', 'keep', 'cats', 'weight', 'canSplit'].forEach(function (part) { if (data[part] !== undefined) state.data[part] = data[part]; });
 
-    renderPlace();
-  }
+    if (data.storages) takeStorages(data.storages);
 
-  function renderTab(view, label, tip, count, isUrgent) {
-    var tab = ui.tabs[view];
-    tab.className = 'sh-tab' + (state.view === view ? ' sh-on' : '');
-    tipFor(tab, tip);
-    tab.firstChild.textContent = label;
-    tab.lastChild.textContent = String(count);
-    tab.lastChild.className = 'sh-n' + (isUrgent ? ' sh-bad' : '');
-  }
-
-  // A drop-down of the places that hold anything, drawn by the page so it matches the panel; the items view only.
-  function renderPlace() {
-    var place = ui.place;
-    var places = state.data.storages;
-
-    // A storage that went away since it was picked shows everything again.
-    if (state.place != null && !places.some(function (s) { return s.id === state.place; })) state.place = null;
-
-    place.style.display = state.view === 'items' ? '' : 'none';
-    place.className = 'sh-sel' + (state.isPlaceOpen ? ' sh-on' : '');
-    place.setAttribute('data-act', 'placeMenu');
-    tipFor(place, say('placeTip'));
-    place.textContent = '';
-    place.appendChild(el('span', '', state.place == null ? say('allPlaces') : storageOf(state.place).name));
-    place.appendChild(el('span', '', '\u25be'));
-
-    if (!state.isPlaceOpen) return;
-
-    var menu = el('div', 'sh-menu');
-    menu.appendChild(placeChoice('', say('allPlaces'), state.place == null));
-
-    places.forEach(function (s) { menu.appendChild(placeChoice(String(s.id), s.name, String(s.id) === state.place)); });
-
-    place.appendChild(menu);
-  }
-
-  function placeChoice(id, name, isOn) {
-    var choice = withArgs(el('div', isOn ? 'sh-on' : '', name), id);
-    choice.setAttribute('data-act', 'placePick');
-
-    return choice;
-  }
-
-  function renderList() {
-    if (state.view === 'rot') {
-      renderRot();
-
-      return;
-    }
-
-    if (state.view === 'keep') {
-      renderKeep();
-
-      return;
-    }
-
-    var scroll = ui.list.scrollTop;
-    var items = visibleItems();
-    ui.list.textContent = '';
-
-    if (items.length === 0) {
-      ui.list.appendChild(el('div', 'sh-empty', say(state.query || state.place != null ? 'noMatch' : 'noItems')));
-
-      return;
-    }
-
-    var fragment = document.createDocumentFragment();
+    var items = data.items || [];
+    var gone = data.gone || [];
 
     items.forEach(function (item) {
-      var row = el('div', 'sh-row' + (String(item.id) === state.selected ? ' sh-active' : ''));
-      var main = el('div', 'sh-main');
-      main.appendChild(el('div', 'sh-name', item.name));
-      main.appendChild(whereLine(item));
-      row.setAttribute('data-item', String(item.id));
-      row.appendChild(itemTip(icon(item, 'sh-i42'), item.id, item.name, itemTipBody(item)));
-      row.appendChild(itemTip(main, item.id, item.name, itemTipBody(item)));
-      row.appendChild(quickKeepButton(item.id));
-      row.appendChild(el('div', 'sh-count', String(item.total)));
-      fragment.appendChild(row);
+      item.id = String(item.id);
+      item.low = String(item.name).toLowerCase();
+      item.soon = soonest(item);
+      item.places = null;
+      state.items[item.id] = item;
+    });
+    gone.forEach(function (id) { delete state.items[id]; });
+
+    if (data.full || items.length > 0 || gone.length > 0) state.sorted = null;
+  }
+
+  function takeStorages(storages) {
+    state.data.storages = storages;
+    state.places = {};
+    storages.forEach(function (storage) { state.places[storage.id] = storage; });
+
+    // A place that went away since it was picked shows everything again.
+    if (state.place == null || state.places[state.place]) return;
+
+    state.place = null;
+    state.sorted = null;
+  }
+
+  // The fewest hours left on any of them, null when it never spoils.
+  function soonest(item) {
+    return item.at.reduce(function (least, at) { return at[2] == null || (least != null && least <= at[2]) ? least : at[2]; }, null);
+  }
+
+  function sortedItems() {
+    if (state.sorted) return state.sorted;
+
+    var sort = state.sort;
+
+    state.sorted = Object.keys(state.items).map(function (id) { return countHere(state.items[id]); }).sort(function (a, b) {
+      if (sort === 'count' && a.count !== b.count) return b.count - a.count;
+      if (sort === 'soon' && a.left !== b.left) return a.left == null ? 1 : b.left == null ? -1 : a.left - b.left;
+
+      return compareNames(a.name, b.name);
     });
 
-    ui.list.appendChild(fragment);
-    ui.list.scrollTop = scroll;
+    return state.sorted;
+  }
+
+  // How many there are and how long they have left in the picked place, or everywhere when none is.
+  function countHere(item) {
+    var at = state.place == null ? null : item.at.filter(function (row) { return row[0] === state.place; })[0];
+
+    item.count = state.place == null ? countOf(item) : at ? at[1] : 0;
+    item.left = state.place == null ? item.soon : at ? at[2] : null;
+
+    return item;
   }
 
   // The bag first, then the places holding the most.
   function placesOf(item) {
-    return item.at.slice().sort(function (a, b) {
+    if (item.places) return item.places;
+
+    item.places = item.at.slice().sort(function (a, b) {
       var bagFirst = (storageOf(b[0]).kind === 'bag') - (storageOf(a[0]).kind === 'bag');
 
       return bagFirst || b[1] - a[1];
     });
+
+    return item.places;
   }
 
-  // "Bag 4, Fridge 12, Wooden Box 3" with a middle dot between places
-  function whereLine(item) {
-    var line = el('div', 'sh-where');
-
-    placesOf(item).forEach(function (at, index) {
-      var storage = storageOf(at[0]);
-      var part = el('span', storage.kind === 'bag' ? 'sh-bagat' : '', storage.name + ' ');
-      part.appendChild(el('b', '', String(at[1])));
-
-      if (index > 0) line.appendChild(document.createTextNode(DOT));
-
-      line.appendChild(part);
-    });
-
-    return line;
+  function countOf(item) {
+    return item.at.reduce(function (sum, at) { return sum + at[1]; }, 0);
   }
 
-  // The bell on a list row: shows once the row is hovered, and stays lit with the amount once the item is kept.
-  function quickKeepButton(id) {
-    var isOnList = isKept(id);
-    var node = withArgs(el('button', 'sh-bell' + (isOnList ? ' sh-on' : '')), id);
-    node.setAttribute('data-act', 'quickKeep');
-    node.innerHTML = BELL_ICON;
-    tipFor(node, say(isOnList ? 'keepOnTip' : 'keepAddTip'));
+  function timeLeft(hours) {
+    if (hours == null) return '';
+    if (hours < 0) return say('rotSpoiled');
 
-    if (isOnList) node.appendChild(el('em', '', String(keptAmount(id))));
-
-    return node;
+    return hours < DAY_HOURS ? say('colHours', hours < 1 ? '<1' : Math.floor(hours)) : say('colDays', Math.floor(hours / DAY_HOURS));
   }
 
-  // The keep list, by name: how many to keep, with - and + and a number field, and how many the bag holds now.
-  // A field being typed into is left alone, so the refresh every second cannot wipe what the player is typing.
-  function renderKeep() {
-    if (isTypingAmount()) return;
+  function timeTone(hours) {
+    return hours == null ? '' : hours < 1 ? 'bad' : hours < DAY_HOURS ? 'warn' : '';
+  }
 
-    var scroll = ui.list.scrollTop;
-    var keep = state.data.keep || { on: true, rows: [] };
-    ui.list.textContent = '';
+  // ---- Drawing ----
 
-    if (!keep.on) ui.list.appendChild(el('div', 'sh-banner', say('keepOff')));
-
-    if (keepRows().length === 0) {
-      ui.list.appendChild(el('div', 'sh-empty', say('keepEmpty')));
+  function render() {
+    if (isPointerDown) {
+      isRedrawHeld = true;
 
       return;
     }
 
-    var fragment = document.createDocumentFragment();
-    fragment.appendChild(fillBar());
-
-    keepRows().forEach(function (kept) { fragment.appendChild(keepRowNode(kept)); });
-
-    ui.list.appendChild(fragment);
-    ui.list.scrollTop = scroll;
+    renderHead();
+    renderSide();
+    renderList();
+    renderDetail();
+    renderFoot();
   }
 
-  function keepRowNode(kept) {
-    var amount = keptAmount(kept.id);
-    var row = el('div', 'sh-row sh-keep' + (amount === 0 ? ' sh-keep-zero' : ''));
-    var main = el('div', 'sh-main');
-    main.appendChild(el('div', 'sh-name', kept.name));
-    main.appendChild(heldNode(kept.held, amount));
-    main.appendChild(meterNode(kept.held, amount));
-    row.appendChild(itemTip(icon(kept, 'sh-i42'), kept.id, kept.name, say('held', kept.held)));
-    row.appendChild(itemTip(main, kept.id, kept.name, say('held', kept.held)));
+  function renderHead() {
+    var homes = state.data.storages.filter(function (s) { return s.kind !== 'bag' && s.kind !== 'floor'; }).length;
+    var kinds = Object.keys(state.items).length;
+    var rot = state.data.rot;
+    var isUrgent = rot.some(function (row) { return row.urgent; });
+    var counts = { items: kinds, rot: rot.length, keep: keepRows().length };
+    var tips = { items: 'itemsTip', rot: 'rotTip', keep: 'keepTip' };
 
-    if (amount > 0) row.appendChild(storedChip(kept, amount));
+    look().text(ui.sub, state.view === 'items' ? say('subItems', kinds, say('storages', homes)) : state.view === 'rot' ? say('subRot', homes) : say('subKeep'));
+    look().list(ui.tabs, VIEWS, String, function (view) {
+      var tab = act(el('button'), 'view', view);
 
-    row.appendChild(stepperNode(kept.id, amount));
+      tab.shName = el('span');
+      tab.shCount = el('b');
 
-    var remove = withArgs(el('button', 'sh-del', TIMES), kept.id);
-    remove.setAttribute('data-act', 'keepRemove');
-    tipFor(remove, say('keepRemoveTip'));
-    row.appendChild(remove);
-
-    return row;
-  }
-
-  // How many the home storages hold for Fill to take, red when the bag is short and none are there to pull.
-  function storedChip(kept, amount) {
-    var count = storedCount(kept.id);
-
-    if (count > 0) return tipFor(el('span', 'sh-chip', say('stored', count)), say('storedTip'));
-
-    return tipFor(el('span', 'sh-chip' + (kept.held < amount ? ' sh-none' : ''), say('storedNone')), say('storedNoneTip'));
-  }
-
-  // Units in home storages, which is where Fill takes from: not the bag, never a drone, and never the neighbor's basket.
-  function storedCount(id) {
-    var item = findItem(id);
-
-    if (!item) return 0;
-
-    return item.at.reduce(function (sum, at) {
-      var storage = storageOf(at[0]);
-
-      return storage.kind === 'bag' || storage.kind === 'basket' || storage.drone ? sum : sum + at[1];
-    }, 0);
-  }
-
-  // The button that brings the bag up to the list, with how many items are short and how many storage can cover.
-  function fillBar() {
-    var short = 0;
-    var pullable = 0;
-
-    keepRows().forEach(function (kept) {
-      if (kept.held >= keptAmount(kept.id)) return;
-
-      short++;
-
-      if (storedCount(kept.id) > 0) pullable++;
+      return put(tab, tab.shName, tab.shCount);
+    }, function (tab, view) {
+      look().cls(tab, 'ex-tab' + (state.view === view ? ' on' : ''));
+      look().text(tab.shName, say(view + 'View'));
+      look().text(tab.shCount, counts[view]);
+      look().cls(tab.shCount, view === 'rot' && isUrgent ? 'bad' : '');
+      tipFor(tab, say(tips[view]));
     });
-
-    var bar = el('div', 'sh-fill');
-    var go = tipFor(actButton('sh-add' + (pullable === 0 ? ' sh-dim' : ''), say('fill'), 'keepFill'), say('fillTip'));
-    bar.appendChild(el('div', 'sh-hint', short === 0 ? say('fillDone') : say('fillShort', short, pullable)));
-    bar.appendChild(go);
-
-    return bar;
+    tipFor(ui.x, say('closeTip'));
   }
 
-  function heldNode(held, amount) {
-    if (amount === 0) return el('div', 'sh-held', say('heldNone', held));
-
-    var isShort = held < amount;
-
-    return el('div', 'sh-held' + (isShort ? ' sh-held-short' : ''), isShort ? say('heldShort', held, amount - held) : say('held', held));
+  function renderFoot() {
+    look().text(ui.bagButton, say('goBag'));
+    tipFor(ui.bagButton, say('putAwayBag'));
+    look().text(ui.floorButton, say('goFloor'));
+    tipFor(ui.floorButton, say('putAwayFloor'));
+    look().text(ui.closeKeys, window.__storagehubToggleKey ? say('closeKeys', window.__storagehubToggleKey) : say('escClose'));
   }
 
-  // How much of the amount to keep the bag holds now: full and green when it has enough, amber while short.
-  function meterNode(held, amount) {
-    var meter = el('div', 'sh-meter');
-    var fill = el('i', held < amount ? 'sh-low' : '');
-    fill.style.width = (amount === 0 ? 0 : Math.min(100, Math.round(held / amount * 100))) + '%';
-    meter.appendChild(fill);
+  function renderSide() {
+    var load = state.data.weight;
 
-    return meter;
-  }
+    look().show(ui.load, !!load);
 
-  function stepperNode(id, amount) {
-    var step = el('div', 'sh-step');
-    var less = withArgs(el('button', 'sh-stepb', MINUS), id + '|-1');
-    var more = withArgs(el('button', 'sh-stepb', '+'), id + '|1');
-    less.setAttribute('data-act', 'keepStep');
-    more.setAttribute('data-act', 'keepStep');
-    tipFor(less, say('keepLess'));
-    tipFor(more, say('keepMore'));
-    step.appendChild(less);
-    step.appendChild(amountField(id, amount));
-    step.appendChild(more);
+    if (load) {
+      var part = load[1] > 0 ? load[0] / load[1] : 0;
 
-    return step;
-  }
-
-  // Enter saves; Esc puts the shown amount back and closes the panel, as Esc in the search box does. The arrow keys
-  // step the typed number on purpose, like - and +; the mouse wheel does not, so scrolling the list cannot change it.
-  function amountField(id, amount) {
-    var field = el('input', 'sh-amount');
-    field.type = 'number';
-    field.min = '0';
-    field.max = String(MAX_KEEP);
-    field.value = String(amount);
-    field.setAttribute('data-shown', String(amount));
-    tipFor(field, say('keepAmountTip'));
-    field.addEventListener('focus', function () {
-      send('focus|1');
-      field.select();
-    });
-    field.addEventListener('blur', function () {
-      send('focus|0');
-      // Saved here rather than on change, so a refresh held back while typing is drawn either way. A button clicked to
-      // leave the field acts on top of the typed amount, since render waits for that click.
-      if (field.value !== String(amount) && field.value !== '') recordKeep(id, Number(field.value));
-
-      render();
-    });
-    field.addEventListener('keydown', function (e) {
-      e.stopPropagation();
-
-      if (e.key === 'Enter') field.blur();
-
-      if (e.key === 'Escape') {
-        field.value = String(amount);
-        field.blur();
-        send('close');
-      }
-    });
-    field.addEventListener('wheel', function (e) {
-      if (document.activeElement === field) e.preventDefault();
-    }, { passive: false });
-
-    return field;
-  }
-
-  function isTypingAmount() {
-    var active = document.activeElement;
-
-    return !!active && active.className === 'sh-amount' && ui.list.contains(active);
-  }
-  // The right side of the keep view: the search box finds any item in the game; with no search, what the bag holds.
-  function renderKeepAdd() {
-    var scrollBox = ui.detail.querySelector('.sh-locs');
-    var scroll = scrollBox ? scrollBox.scrollTop : 0;
-    var words = searchWords();
-    var source = words.length > 0 && state.catalog.length > 0 ? state.catalog : state.data.items;
-    var found = source.filter(function (item) { return words.length > 0 ? matches(item, words) : bagCount(item.id) > 0; });
-    ui.detail.textContent = '';
-    ui.detail.appendChild(el('div', 'sh-h2', say('keepAddTitle')));
-    ui.detail.appendChild(el('div', 'sh-hint', keepAddHint(words.length > 0)));
-
-    if (found.length === 0) {
-      ui.detail.appendChild(el('div', 'sh-empty', say(words.length > 0 ? 'noName' : 'bagEmpty')));
-
-      return;
+      look().text(ui.loadName, say('weight'));
+      look().text(ui.loadText, say('colWeight', Math.round(load[0] * 10) / 10, Math.round(load[1] * 10) / 10));
+      look().bar(ui.loadBar, part);
+      look().cls(ui.loadBar, 'ex-bar' + (part >= 1 ? ' bad' : part >= ALMOST_FULL ? ' warn' : ''));
     }
 
-    var picks = el('div', 'sh-locs');
-    picks.style.marginTop = '10px';
-
-    found.slice(0, MAX_KEEP_RESULTS).forEach(function (item) { picks.appendChild(keepPickNode(item)); });
-
-    if (found.length > MAX_KEEP_RESULTS) picks.appendChild(el('div', 'sh-empty', say('moreResults', found.length - MAX_KEEP_RESULTS)));
-
-    ui.detail.appendChild(picks);
-    picks.scrollTop = scroll;
+    look().list(ui.places, [{ id: '', kind: 'all', name: say('allPlaces') }].concat(state.data.storages), function (place) { return place.id; }, makePlace, drawPlace);
   }
 
-  function keepAddHint(isSearching) {
-    if (!isSearching) return say('hintBag');
+  function makePlace(place) {
+    var node = act(el('div'), 'place', place.id);
 
-    return say(state.catalog.length > 0 ? 'hintAll' : 'hintLoading');
+    node.shPic = placePic('s28');
+    node.shName = el('span');
+    node.shCells = el('small');
+    node.shBar = put(el('div', 'ex-bar'), el('i'));
+
+    return put(node, node.shPic, put(el('div', 'ex-two'), node.shName, node.shCells, node.shBar));
   }
 
-  function keepPickNode(item) {
-    var pick = el('div', 'sh-pick');
-    var held = bagCount(item.id);
-    pick.appendChild(itemTip(icon(item, 'sh-i32'), item.id, item.name, say('held', held)));
-    pick.appendChild(itemTip(el('div', 'sh-pname', item.name), item.id, item.name, say('held', held)));
+  function drawPlace(node, place) {
+    var cells = place.cells || [0, 0];
+    var part = cells[1] > 0 ? cells[0] / cells[1] : 0;
 
-    if (held > 0) pick.appendChild(el('span', 'sh-chip', say('inBag', held)));
+    look().cls(node, 'ex-row act sh-place' + (state.view !== 'keep' && (state.place || '') === place.id ? ' on' : ''));
+    drawPlacePic(node.shPic, place);
+    look().text(node.shName, place.name);
+    look().show(node.shCells, cells[1] > 0);
+    look().text(node.shCells, say('colSlotsUsed', cells[0], cells[1]));
+    look().show(node.shBar, cells[1] > 0);
+    look().bar(node.shBar, part);
+    look().cls(node.shBar, 'ex-bar' + (part >= 1 ? ' bad' : part >= ALMOST_FULL ? ' warn' : ''));
+  }
 
-    if (isKept(item.id)) {
-      pick.appendChild(el('span', 'sh-chip sh-on', say('keeping', keptAmount(item.id))));
+  function renderList() {
+    var view = state.view;
+
+    look().show(ui.top, view !== 'keep');
+    look().show(ui.sorts, view === 'items');
+    look().show(ui.cats, view === 'items');
+    look().show(ui.grid, view === 'items');
+    look().show(ui.rot, view === 'rot');
+    look().show(ui.kept, view === 'keep');
+    look().attr(ui.search, 'placeholder', say('search'));
+
+    if (view === 'items') renderItems();
+    else if (view === 'rot') renderRot();
+
+    if (view === 'keep') {
+      renderKeep();
     } else {
-      var add = withArgs(el('button', 'sh-add sh-sm', say('addKeep')), item.id);
-      add.setAttribute('data-act', 'keepAdd');
-      tipFor(add, say('addKeepTip', suggestedKeep(item.id)));
-      pick.appendChild(add);
+      look().show(ui.banner, false);
+      look().show(ui.fill, false);
     }
-
-    return pick;
   }
 
-  // Food grouped by how long it has left, soonest first; clicking a row shows that item's detail beside the list, as in
-  // the item list. A kind that lies only on the floor has no detail (the item list holds bags and storages only), so
-  // its rows do not click.
+  function note(text) {
+    look().show(ui.note, !!text);
+    look().text(ui.note, text);
+  }
+
+  function renderItems() {
+    var words = wordsOf(state.query);
+    var perCat = {};
+    var all = 0;
+    var here = sortedItems().filter(function (item) {
+      if (item.count === 0 || !matches(item, words)) return false;
+
+      all++;
+
+      if (item.cat != null) perCat[item.cat] = (perCat[item.cat] || 0) + 1;
+
+      return true;
+    });
+    var names = state.data.cats;
+    var cats = Object.keys(names).filter(function (id) { return perCat[id] || id === state.cat; });
+
+    if (state.cat != null && !names[state.cat]) state.cat = null;
+
+    var shown = state.cat == null ? here : here.filter(function (item) { return String(item.cat) === state.cat; });
+
+    state.visible = shown;
+    state.found = shown.length;
+    look().list(ui.sorts, SORTS, function (sort) { return sort[0]; }, function (sort) { return act(el('button'), 'sort', sort[0]); }, function (node, sort) {
+      look().cls(node, 'ex-chip' + (state.sort === sort[0] ? ' on' : ''));
+      look().text(node, say(sort[1]));
+    });
+    look().list(ui.cats, [''].concat(cats), String, function (id) {
+      var chip = act(el('button'), 'cat', id);
+
+      chip.shName = el('span');
+      chip.shCount = el('b');
+
+      return put(chip, chip.shName, chip.shCount);
+    }, function (chip, id) {
+      look().cls(chip, 'ex-chip' + ((state.cat || '') === id ? ' on' : ''));
+      look().text(chip.shName, id ? names[id] : say('scopeAll'));
+      look().text(chip.shCount, id ? perCat[id] || 0 : all);
+    });
+    note(shown.length > 0 ? '' : say(state.query ? 'noMatch' : state.place != null ? 'colEmpty' : 'noItems'));
+    look().list(ui.grid, shown.slice(0, state.drawn), function (item) { return item.id; }, makeTile, drawTile);
+  }
+
+  function makeTile(item) {
+    var node = act(el('div'), 'item', item.id);
+
+    node.shPic = pic();
+    node.shName = el('div', 'sh-tname');
+    node.shWhere = el('div', 'sh-twhere');
+    node.shCount = el('div', 'sh-count');
+    node.shLeft = el('div');
+    node.shBell = act(el('button'), 'quickKeep', item.id);
+    node.shKept = el('b');
+    put(node.shBell, svg(BELL_PATH), node.shKept);
+
+    return put(node, node.shPic, node.shName, node.shWhere, node.shCount, node.shLeft, node.shBell);
+  }
+
+  function drawTile(node, item) {
+    var places = placesOf(item);
+    var first = state.place != null ? state.place : places.length > 0 ? places[0][0] : null;
+    var isOnList = isKept(item.id);
+    var shown = shownItem();
+    var tone = timeTone(item.left);
+
+    look().cls(node, 'ex-card act sh-tile' + (shown && shown.id === item.id ? ' on' : ''));
+    itemTip(node, item.id, item.name, itemTipBody(item));
+    drawPic(node.shPic, item);
+    look().text(node.shName, item.name);
+    look().text(node.shWhere, first == null ? '' : storageOf(first).name + (places.length > 1 ? ' +' + (places.length - 1) : ''));
+    look().text(node.shCount, item.count);
+    look().text(node.shLeft, timeLeft(item.left));
+    look().cls(node.shLeft, 'sh-left' + (tone ? ' ex-' + tone : ''));
+    look().cls(node.shBell, 'sh-bell' + (isOnList ? ' on' : ''));
+    look().text(node.shKept, isOnList ? keptAmount(item.id) : '');
+    tipFor(node.shBell, say(isOnList ? 'keepOnTip' : 'keepAddTip'));
+  }
+
+  // Food grouped by how long it has left, soonest first; clicking a row shows that item beside the list.
   function renderRot() {
-    var scroll = ui.list.scrollTop;
-    var rows = visibleRot();
-    ui.list.textContent = '';
-
-    if (rows.length === 0) {
-      ui.list.appendChild(el('div', 'sh-empty', say(state.query ? 'noMatch' : 'nothingSpoils')));
-
-      return;
-    }
-
-    var fragment = document.createDocumentFragment();
+    var words = wordsOf(state.query);
+    var rows = state.data.rot.filter(function (row) { return matches(row, words) && (state.place == null || row.at === state.place); });
     var groups = [];
 
-    rows.forEach(function (rot) {
+    state.visible = rows;
+    state.found = rows.length;
+    note(rows.length > 0 ? '' : say(state.query ? 'noMatch' : 'nothingSpoils'));
+    rows.forEach(function (rot, i) {
       var name = rotGroup(rot.hours);
-      var group = groups.length > 0 ? groups[groups.length - 1] : null;
+      var group = groups[groups.length - 1];
 
       if (!group || group.name !== name) {
-        group = { name: name, rows: [] };
+        if (i >= state.drawn) return;
+
+        group = { name: name, count: 0, rows: [] };
         groups.push(group);
       }
 
-      group.rows.push(rot);
+      group.count++;
+
+      if (i < state.drawn) group.rows.push(rot);
     });
+    look().list(ui.rot, groups, function (group) { return group.name; }, function () {
+      var node = el('div');
 
-    groups.forEach(function (group) {
-      var head = el('div', 'sh-g', group.name);
-      head.appendChild(el('span', 'sh-gc', String(group.rows.length)));
-      fragment.appendChild(head);
+      node.shName = el('span');
+      node.shCount = el('em');
+      node.shRows = el('div', 'sh-rows');
 
-      group.rows.forEach(function (rot) { fragment.appendChild(rotRowNode(rot)); });
+      return put(node, put(el('div', 'ex-h sh-group'), node.shName, node.shCount), node.shRows);
+    }, function (node, group) {
+      look().text(node.shName, group.name);
+      look().text(node.shCount, group.count);
+      look().list(node.shRows, group.rows, function (rot) { return rot.id + '|' + rot.at + '|' + rot.hours; }, makeRot, drawRot);
     });
-
-    ui.list.appendChild(fragment);
-    ui.list.scrollTop = scroll;
   }
 
   function rotGroup(hours) {
@@ -1259,91 +1300,202 @@
     return say('rotLater');
   }
 
-  function rotRowNode(rot) {
-    var hasDetail = findItem(rot.id) != null;
-    var isSelected = hasDetail && String(rot.id) === state.selected;
-    var row = el('div', 'sh-row' + (hasDetail ? '' : ' sh-still') + (isSelected ? ' sh-active' : ''));
-    var main = el('div', 'sh-main');
-    var tone = rot.hours < 1 ? ' sh-bad' : rot.hours < DAY_HOURS ? ' sh-warn' : '';
+  function makeRot(rot) {
+    var node = act(el('div'), 'item', String(rot.id));
 
-    if (hasDetail) row.setAttribute('data-item', String(rot.id));
-    else tipFor(row, say('floorOnlyTip'));
+    node.shPic = pic();
+    node.shName = el('b');
+    node.shWhere = el('small');
+    node.shTime = el('span');
+    node.shCount = el('b', 'sh-num');
 
-    main.appendChild(el('div', 'sh-name', rot.name));
-    main.appendChild(el('div', 'sh-where', rot.where));
-    row.appendChild(itemTip(icon(rot, 'sh-i42'), rot.id, rot.name, rot.where + DOT + rot.left));
-    row.appendChild(itemTip(main, rot.id, rot.name, rot.where + DOT + rot.left));
-    row.appendChild(el('div', 'sh-count', String(rot.count)));
-    row.appendChild(el('div', 'sh-ttl' + tone, rot.left));
+    return put(node, node.shPic, put(el('div', 'ex-two'), node.shName, node.shWhere), node.shTime, node.shCount);
+  }
 
-    return row;
+  function drawRot(node, rot) {
+    var shown = shownItem();
+    var tone = timeTone(rot.hours);
+
+    look().cls(node, 'ex-row act' + (shown && shown.id === String(rot.id) ? ' on' : ''));
+    itemTip(node, rot.id, rot.name, rot.where + DOT + rot.left);
+    drawPic(node.shPic, rot);
+    look().text(node.shName, rot.name);
+    look().text(node.shWhere, rot.where);
+    look().text(node.shTime, rot.left);
+    look().cls(node.shTime, 'sh-time' + (tone ? ' ex-' + tone : ''));
+    look().text(node.shCount, rot.count);
+  }
+
+  // The keep list, by name: how many to keep, with - and + and a number box, and how many the bag holds now.
+  function renderKeep() {
+    var rows = keepRows();
+    var short = 0;
+    var pullable = 0;
+
+    rows.forEach(function (kept) {
+      if (kept.held >= keptAmount(kept.id)) return;
+
+      short++;
+
+      if (storedCount(kept.id) > 0) pullable++;
+    });
+
+    state.found = rows.length;
+    look().show(ui.banner, !state.data.keep.on);
+    look().text(ui.banner, say('keepOff'));
+    look().show(ui.fill, rows.length > 0);
+    look().text(ui.fillText, short === 0 ? say('fillDone') : say('fillShort', short, pullable));
+    look().text(ui.fillGo, say('fill'));
+    look().off(ui.fillGo, pullable === 0);
+    tipFor(ui.fillGo, say('fillTip'));
+    note(rows.length > 0 ? '' : say('keepEmpty'));
+    look().list(ui.kept, rows.slice(0, state.drawn), function (kept) { return kept.id; }, makeKept, drawKept);
+  }
+
+  function makeKept(kept) {
+    var node = el('div', 'ex-row');
+
+    node.shPic = pic();
+    node.shName = el('b');
+    node.shHeld = el('small');
+    node.shBar = put(el('div', 'ex-bar'), el('i'));
+    node.shStored = el('div');
+    node.shStep = stepper();
+    node.shDrop = act(el('button', 'ex-btn danger', TIMES), 'keepRemove', kept.id);
+
+    return put(node, node.shPic, put(el('div', 'ex-two'), node.shName, node.shHeld, put(el('div', 'sh-held'), node.shBar)), node.shStored, node.shStep, node.shDrop);
+  }
+
+  function drawKept(node, kept) {
+    var amount = keptAmount(kept.id);
+    var stored = storedCount(kept.id);
+    var isShort = kept.held < amount;
+
+    itemTip(node, kept.id, kept.name, say('held', kept.held));
+    drawPic(node.shPic, kept);
+    look().text(node.shName, kept.name);
+    look().text(node.shHeld, amount === 0 ? say('heldNone', kept.held) : isShort ? say('heldShort', kept.held, amount - kept.held) : say('held', kept.held));
+    look().cls(node.shHeld, isShort ? 'ex-warn' : '');
+    look().bar(node.shBar, amount === 0 ? 0 : kept.held / amount);
+    look().cls(node.shBar, 'ex-bar' + (isShort ? ' warn' : ''));
+    look().text(node.shStored, stored > 0 ? say('stored', stored) : say('storedNone'));
+    look().cls(node.shStored, 'sh-stored' + (stored === 0 && isShort ? ' ex-bad' : ''));
+    tipFor(node.shStored, say(stored > 0 ? 'storedTip' : 'storedNoneTip'));
+    drawStepper(node.shStep, kept.id, amount);
+    tipFor(node.shDrop, say('keepRemoveTip'));
+  }
+
+  // Units in home storages, which is where Fill takes from: not the bag or the floor, never a drone, and never the
+  // neighbor's basket.
+  function storedCount(id) {
+    var item = findItem(id);
+
+    if (!item) return 0;
+
+    return item.at.reduce(function (sum, at) {
+      var storage = storageOf(at[0]);
+
+      return storage.kind === 'bag' || storage.kind === 'basket' || storage.kind === 'floor' || storage.drone ? sum : sum + at[1];
+    }, 0);
+  }
+
+  function stepper() {
+    var node = el('div', 'ex-step');
+
+    node.shLess = act(el('button', 'ex-btn', MINUS), 'keepStep');
+    node.shField = el('input', 'ex-in sh-amount');
+    node.shField.type = 'number';
+    node.shField.min = '0';
+    node.shField.max = String(MAX_KEEP);
+    node.shMore = act(el('button', 'ex-btn', '+'), 'keepStep');
+
+    return put(node, node.shLess, node.shField, node.shMore);
+  }
+
+  // A box being typed into is left alone, so a refresh cannot wipe what the player is typing.
+  function drawStepper(node, id, amount) {
+    var field = node.shField;
+
+    act(node.shLess, 'keepStep', id + '|-1');
+    act(node.shMore, 'keepStep', id + '|1');
+    tipFor(node.shLess, say('keepLess'));
+    tipFor(node.shMore, say('keepMore'));
+    tipFor(field, say('keepAmountTip'));
+
+    if (document.activeElement === field && field.getAttribute('data-keep') === String(id)) return;
+
+    look().attr(field, 'data-keep', id);
+
+    if (field.shShown === String(amount)) return;
+
+    field.shShown = String(amount);
+    field.value = field.shShown;
+  }
+
+  // The item beside the list: the one picked, or the first one found. A picked item that is gone shows nothing, so the
+  // buttons never change to another item under the mouse.
+  function shownItem() {
+    if (state.selected != null) return findItem(state.selected);
+
+    return state.visible.length > 0 ? findItem(state.visible[0].id) : null;
   }
 
   function renderDetail() {
-    if (state.view === 'keep') {
-      renderKeepAdd();
+    var isKeep = state.view === 'keep';
 
-      return;
-    }
+    look().show(ui.item, !isKeep);
+    look().show(ui.addTop, isKeep);
+    look().show(ui.adds, isKeep);
 
-    var scrollBox = ui.detail.querySelector('.sh-locs');
-    var scroll = scrollBox ? scrollBox.scrollTop : 0;
-    var item = state.selected == null ? null : findItem(state.selected);
-    ui.detail.textContent = '';
+    if (isKeep) renderKeepAdd();
+    else renderItem(shownItem());
+  }
 
-    if (!item) {
-      ui.detail.appendChild(el('div', 'sh-empty', say('pickItem')));
+  function renderItem(item) {
+    look().show(ui.pick, !item);
+    look().text(ui.pick, say('pickItem'));
+    look().show(ui.itemParts, !!item);
 
-      return;
-    }
+    if (!item) return;
 
     var places = placesOf(item);
-    var kept = keptAmount(item.id);
-    var line = say('totalPlaces', places.length, item.total);
-    var head = el('div', 'sh-dhead');
-    var titles = el('div', 'sh-main');
-    titles.appendChild(el('div', 'sh-dname', item.name));
-    titles.appendChild(el('div', 'sh-dsub', kept > 0 ? line + DOT + say('keepingBag', kept) : line));
-    head.appendChild(itemTip(icon(item, 'sh-i72'), item.id, item.name, itemTipBody(item)));
-    head.appendChild(titles);
-    ui.detail.appendChild(head);
+    var hasBag = places.some(function (at) { return storageOf(at[0]).kind === 'bag'; });
+    var hasElsewhere = places.some(function (at) { return isStored(at[0]); });
+    var isOnList = isKept(item.id);
+    var tone = timeTone(item.soon);
 
-    var hasBag = item.at.some(function (at) { return storageOf(at[0]).kind === 'bag'; });
-    var hasElsewhere = item.at.some(function (at) { return storageOf(at[0]).kind !== 'bag'; });
-    var actions = el('div', 'sh-actions');
+    itemTip(ui.plate, item.id, item.name, itemTipBody(item));
+    drawPic(ui.plate, item);
+    look().text(ui.name, item.name);
+    look().text(ui.total, say('totalPlaces', places.length, countOf(item)));
+    look().show(ui.spoils, item.soon != null);
+    look().text(ui.spoils, item.soon == null ? '' : item.soon < 0 ? say('rotSpoiled') : say('spoilsIn', timeLeft(item.soon)));
+    look().cls(ui.spoils, 'ex-pill' + (tone ? ' ' + tone : ''));
+    look().show(ui.takeAll, hasElsewhere);
+    look().text(ui.takeAll, say('takeAll'));
+    tipFor(act(ui.takeAll, 'takeAll', item.id), say('takeAllTip'));
+    look().show(ui.putAway, hasBag);
+    look().text(ui.putAway, say('putAwayTag'));
+    tipFor(act(ui.putAway, 'putAway', item.id), say('putAwayTagTip'));
+    look().text(ui.keepLabel, say('keepView'));
+    look().show(ui.keepAdd, !isOnList);
+    look().text(ui.keepAdd, say('keep'));
+    tipFor(act(ui.keepAdd, 'keepAdd', item.id), say('addKeepTip', suggestedKeep(item.id)));
+    look().show(ui.keepStep, isOnList);
+    drawStepper(ui.keepStep, item.id, keptAmount(item.id));
+    look().show(ui.keepDrop, isOnList);
+    tipFor(act(ui.keepDrop, 'keepRemove', item.id), say('keepRemoveTip'));
+    look().text(ui.whereIs, say('whereIs'));
+    look().show(ui.noSplit, !canSplit() && places.some(function (at) { return isStored(at[0]) && at[1] > 1; }));
+    look().text(ui.noSplit, say('noSplit'));
+    look().list(ui.locs, places, function (at) { return at[0]; }, makeLoc, function (node, at) { drawLoc(node, item, at); });
+  }
 
-    if (hasElsewhere) actions.appendChild(tipFor(withArgs(actButton('sh-add', say('takeAll'), 'takeAll'), item.id), say('takeAllTip')));
-    if (hasBag) actions.appendChild(tipFor(withArgs(button(say('putAwayTag'), 'putAway', 'sh-sm'), item.id), say('putAwayTagTip')));
+  // Anywhere "Take" takes from: not the bag, and not the floor, which is picked up instead.
+  function isStored(ownerId) {
+    var kind = storageOf(ownerId).kind;
 
-    actions.appendChild(keepWideButton(item.id));
-    ui.detail.appendChild(actions);
-    ui.detail.appendChild(el('div', 'sh-h2', say('whereIs')));
-
-    if (!canSplit() && places.some(function (at) { return storageOf(at[0]).kind !== 'bag' && at[1] > 1; })) ui.detail.appendChild(el('div', 'sh-hint', say('noSplit')));
-
-    var locs = el('div', 'sh-locs');
-
-    places.forEach(function (at) {
-      var storage = storageOf(at[0]);
-      var isBag = storage.kind === 'bag';
-      var loc = el('div', 'sh-loc' + (isBag ? ' sh-bag' : storage.kind === 'drawer' ? ' sh-drawer' : ''));
-      loc.appendChild(el('div', 'sh-kind', KIND_WORD[storage.kind] ? say(KIND_WORD[storage.kind]) : storage.kind));
-      loc.appendChild(el('div', 'sh-lname', storage.name));
-      loc.appendChild(el('div', 'sh-lcount', String(at[1])));
-      if (isBag) {
-        loc.appendChild(tipFor(withArgs(actButton('sh-add sh-sm', say('putAway'), 'putAway'), item.id), say('putAwayTagTip')));
-      } else {
-        var isPartial = canSplit() && at[1] > 1;
-        loc.appendChild(tipFor(withArgs(actButton('sh-add sh-sm', say(isPartial ? 'takeHere' : 'take'), 'take'), item.id + '|' + storage.id), say('takeHereTip', storage.name)));
-
-        if (isPartial) loc.appendChild(amountRow(item, storage, at[1]));
-      }
-
-      locs.appendChild(loc);
-    });
-
-    ui.detail.appendChild(locs);
-    locs.scrollTop = scroll;
+    return kind !== 'bag' && kind !== 'floor';
   }
 
   // Without Stacking the game moves stacks whole, so part of one cannot be taken.
@@ -1351,58 +1503,174 @@
     return state.data.canSplit !== false;
   }
 
-  // A slider from 1 to what the place holds, and a button taking that many. Taking all of them is the plain take.
-  function amountRow(item, storage, count) {
+  function makeLoc() {
+    var node = el('div', 'sh-loc');
+
+    node.shRow = el('div');
+    node.shPic = placePic();
+    node.shName = el('b');
+    node.shKind = el('small');
+    node.shLeft = el('small');
+    node.shCount = el('b', 'sh-num');
+    node.shGo = el('button', 'ex-btn');
+    node.shFold = el('div', 'sh-fold');
+    node.shSlide = el('div', 'sh-slide');
+    node.shRange = el('input');
+    node.shRange.type = 'range';
+    node.shRange.min = '1';
+    node.shPart = el('b');
+    node.shTake = el('button', 'ex-btn on');
+    node.shMoveTo = el('div', 'ex-soft');
+    node.shMoves = el('div');
+    put(node.shRow, node.shPic, put(el('div', 'ex-two'), node.shName, node.shKind, node.shLeft), node.shCount, node.shGo);
+    put(node.shSlide, node.shRange, node.shPart, node.shTake);
+    put(node.shFold, node.shSlide, node.shMoveTo, node.shMoves);
+
+    return put(node, node.shRow, node.shFold);
+  }
+
+  function drawLoc(node, item, at) {
+    var storage = storageOf(at[0]);
+    var count = at[1];
+    var isPartial = canSplit() && count > 1 && storage.kind !== 'floor';
+    var canOpen = isPartial || canMoveFrom(storage);
+    var isOpen = canOpen && state.at === storage.id;
+    var tone = timeTone(at[2]);
+
+    look().cls(node.shRow, 'ex-row' + (canOpen ? ' act' : '') + (isOpen ? ' on' : ''));
+    act(node.shRow, canOpen ? 'loc' : null, canOpen ? storage.id : null);
+    drawPlacePic(node.shPic, storage);
+    look().text(node.shName, storage.name);
+    // The bag, the drawer and the floor are named after what they are, so only the others say it.
+    look().show(node.shKind, storage.kind === 'storage' || storage.kind === 'basket');
+    look().text(node.shKind, KIND_WORD[storage.kind] ? say(KIND_WORD[storage.kind]) : '');
+    look().show(node.shLeft, at[2] != null);
+    look().text(node.shLeft, at[2] == null ? '' : at[2] < 0 ? say('rotSpoiled') : say('spoilsIn', timeLeft(at[2])));
+    look().cls(node.shLeft, tone ? 'ex-' + tone : '');
+    look().text(node.shCount, count);
+    drawLocButton(node.shGo, item, storage, isPartial);
+    look().show(node.shFold, isOpen);
+
+    if (isOpen) drawFold(node, item, storage, count, isPartial);
+  }
+
+  function drawLocButton(node, item, storage, isPartial) {
+    if (storage.kind === 'bag') {
+      look().text(node, say('putAway'));
+      tipFor(act(node, 'putAway', item.id), say('putAwayTagTip'));
+
+      return;
+    }
+
+    if (storage.kind === 'floor') {
+      var bag = state.data.storages.filter(function (place) { return place.kind === 'bag'; })[0];
+
+      look().text(node, say('pickUp'));
+      look().show(node, !!bag);
+      tipFor(act(node, 'move', item.id + '|' + storage.id + '|' + (bag ? bag.id : '') + '|0'), say('pickUpTip'));
+
+      return;
+    }
+
+    look().text(node, say(isPartial ? 'takeHere' : 'take'));
+    tipFor(act(node, 'take', item.id + '|' + storage.id), say('takeHereTip', storage.name));
+  }
+
+  function drawFold(node, item, storage, count, isPartial) {
     var key = item.id + '|' + storage.id;
-    var amount = Math.max(1, Math.min(count, takeAmounts[key] || 1));
-    var row = el('div', 'sh-amt');
-    var range = el('input', 'sh-range');
-    var take = el('button', 'sh-add sh-sm');
-    range.type = 'range';
-    range.min = '1';
-    range.max = String(count);
-    range.step = '1';
-    range.value = String(amount);
-    tipFor(range, say('amountTip'));
-    takeSomeButton(take, item, storage, amount, count);
-    range.addEventListener('input', function () {
-      takeAmounts[key] = Number(range.value);
-      takeSomeButton(take, item, storage, Number(range.value), count);
-    });
-    row.appendChild(range);
-    row.appendChild(take);
-
-    return row;
-  }
-
-  function takeSomeButton(node, item, storage, amount, count) {
+    var amount = isPartial ? Math.max(1, Math.min(count, takeAmounts[key] || (storage.kind === 'bag' ? count : 1))) : 0;
     var isAll = amount >= count;
-    node.textContent = say('takeN', amount);
-    node.setAttribute('data-act', isAll ? 'take' : 'takeSome');
-    withArgs(node, item.id + '|' + storage.id + (isAll ? '' : '|' + amount));
-    tipFor(node, say('takeSomeTip', amount, storage.name));
+    var moves = canMoveFrom(storage) ? state.moves : null;
+
+    look().show(node.shSlide, isPartial);
+
+    if (isPartial) {
+      look().attr(node.shRange, 'data-args', key);
+      look().attr(node.shRange, 'max', count);
+
+      if (node.shRange.value !== String(amount)) node.shRange.value = String(amount);
+
+      tipFor(node.shRange, say('amountTip'));
+      look().text(node.shPart, say('amountOf', amount, count));
+      look().show(node.shTake, storage.kind !== 'bag');
+      look().text(node.shTake, say('takeN', amount));
+      act(node.shTake, isAll ? 'take' : 'takeSome', key + (isAll ? '' : '|' + amount));
+      tipFor(node.shTake, say('takeSomeTip', amount, storage.name));
+    }
+
+    look().show(node.shMoveTo, !!moves);
+    look().text(node.shMoveTo, moves && moves.list && moves.list.length === 0 ? say('nowhereToMove') : say('colMoveTo'));
+    look().list(node.shMoves, moves && moves.list ? moves.list.slice(0, moves.drawn) : [], function (move) { return move.id; }, function () {
+      var button = el('button', 'sh-to');
+
+      button.shPic = placePic('s28');
+      button.shName = el('span');
+      button.shNote = el('small');
+
+      return put(button, button.shPic, button.shName, button.shNote);
+    }, function (button, move) {
+      var place = storageOf(move.id);
+
+      act(button, 'move', item.id + '|' + storage.id + '|' + move.id + '|' + (isAll ? 0 : amount));
+      drawPlacePic(button.shPic, place);
+      look().text(button.shName, place.name);
+      look().text(button.shNote, move.rank === 3 ? say('colTagged') : move.rank === 2 ? say('colHas', move.number) : move.rank === 0 ? say('colFull') : move.number > 0 ? say('colFree', move.number) : '');
+      look().cls(button.shNote, move.rank === 3 ? 'ex-good' : move.rank === 0 ? 'ex-bad' : '');
+      look().off(button, move.rank === 0);
+    });
   }
 
-  // The bell with words, beside the detail's moves: adds the item to the keep list, or opens the list once it is on it.
-  function keepWideButton(id) {
-    var isOnList = isKept(id);
-    var node = withArgs(el('button', 'sh-bell sh-wide' + (isOnList ? ' sh-on' : '')), id);
-    node.setAttribute('data-act', 'quickKeep');
-    node.innerHTML = BELL_ICON;
-    node.appendChild(el('span', '', isOnList ? say('keepN', keptAmount(id)) : say('keep')));
-    tipFor(node, say(isOnList ? 'keepOnTip' : 'keepAddTip'));
+  // The right side of the keep view: its search finds any item in the game; with no search, what the bag holds.
+  function renderKeepAdd() {
+    var words = wordsOf(state.addQuery);
+    var isSearching = words.length > 0;
+    var source = isSearching && state.catalog.length > 0 ? state.catalog : sortedItems();
+    var found = source.filter(function (item) { return isSearching ? matches(item, words) : bagCount(item.id) > 0; });
 
-    return node;
+    state.addsFound = found.length;
+    look().attr(ui.addSearch, 'placeholder', say('searchKeep'));
+    look().text(ui.addTitle, say('keepAddTitle'));
+    look().text(ui.addHint, say(!isSearching ? 'hintBag' : state.catalog.length > 0 ? 'hintAll' : 'hintLoading'));
+    look().show(ui.addNote, found.length === 0);
+    look().text(ui.addNote, say(isSearching ? 'noName' : 'bagEmpty'));
+    look().list(ui.addRows, found.slice(0, state.addsDrawn), function (item) { return item.id; }, makeAdd, drawAdd);
   }
 
-  function withArgs(node, args) {
-    node.setAttribute('data-args', String(args));
+  function makeAdd(item) {
+    var node = el('div', 'ex-row');
 
-    return node;
+    node.shPic = pic();
+    node.shName = el('b');
+    node.shHeld = el('small');
+    node.shKept = el('span', 'ex-warn');
+    node.shAdd = act(el('button', 'ex-btn'), 'keepAdd', item.id);
+
+    return put(node, node.shPic, put(el('div', 'ex-two'), node.shName, node.shHeld), node.shKept, node.shAdd);
+  }
+
+  function drawAdd(node, item) {
+    var held = bagCount(item.id);
+    var isOnList = isKept(item.id);
+
+    itemTip(node, item.id, item.name, say('held', held));
+    drawPic(node.shPic, item);
+    look().text(node.shName, item.name);
+    look().show(node.shHeld, held > 0);
+    look().text(node.shHeld, say('inBag', held));
+    look().show(node.shKept, isOnList);
+    look().text(node.shKept, isOnList ? say('keeping', keptAmount(item.id)) : '');
+    look().show(node.shAdd, !isOnList);
+    look().text(node.shAdd, say('addKeep'));
+    tipFor(node.shAdd, say('addKeepTip', suggestedKeep(item.id)));
   }
 
   // A button's hover tip, drawn by the page itself (see watchTips); an empty text takes it away.
   function tipFor(node, text, title) {
+    if (node.shTip === text && node.shTipTitle === title) return node;
+
+    node.shTip = text;
+    node.shTipTitle = title;
+
     if (text) node.setAttribute('data-tip', text);
     else node.removeAttribute('data-tip');
 
@@ -1414,6 +1682,11 @@
   // An item's hover tip. Info Pack shows its own over anything carrying the config id once it watches the page; the
   // name and body here are the tip drawn when it does not.
   function itemTip(node, configId, name, body) {
+    var key = configId + '|' + name + '|' + body;
+
+    if (node.shItemTip === key) return node;
+
+    node.shItemTip = key;
     node.setAttribute('data-slip-item', String(configId));
     node.setAttribute('data-item-name', name);
     node.setAttribute('data-item-tip', body);
@@ -1424,7 +1697,7 @@
   // "12 in total, in 2 places" and where they are, for an item's own tip.
   function itemTipBody(item) {
     var places = placesOf(item);
-    var line = say('totalPlaces', places.length, item.total);
+    var line = say('totalPlaces', places.length, countOf(item));
 
     return line + '\n' + places.map(function (at) { return storageOf(at[0]).name + ' ' + at[1]; }).join(DOT);
   }
@@ -1462,7 +1735,7 @@
   function tipTarget(doc, node) {
     var target = node && node.closest ? node.closest('[data-tip],[data-item-tip]') : null;
 
-    if (!target || node.closest('.sh-menu')) return null;
+    if (!target) return null;
 
     // Info Pack draws the item tip in a page it watches, so this one stands back there.
     if (!target.hasAttribute('data-tip') && isInfoPackWatching(doc)) return null;
@@ -1531,24 +1804,15 @@
     if (tip) tip.style.display = 'none';
   }
 
-  function render() {
-    if (isPointerDown) {
-      isRedrawHeld = true;
-
-      return;
-    }
-
-    renderHeader();
-    renderList();
-    renderDetail();
-  }
+  // ---- What the plugin calls ----
 
   function open(data) {
     build();
-    state.data = data || state.data;
+    take(data);
     state.isOpen = true;
     isPointerDown = false;
-    ui.status.textContent = '';
+    openPlace(null);
+    drawStatus('', '');
     ui.root.style.display = 'flex';
     render();
     ui.search.focus();
@@ -1556,24 +1820,37 @@
   }
 
   function setData(data) {
-    state.data = data || state.data;
+    take(data);
 
-    if (state.isOpen) render();
+    if (!state.isOpen) return;
+
+    // The open place has gone once its last item left, and its list of places to move to is out of date either way.
+    var item = state.at == null ? null : shownItem();
+
+    if (item && item.at.some(function (at) { return at[0] === state.at; })) askMoves();
+    else if (state.at != null) openPlace(null);
+
+    render();
   }
 
   // Every named item in the game, for the keep view's search. An empty answer means the game had not loaded its item
   // table yet, so the next visit to the keep view asks again.
   function catalog(items) {
-    state.catalog = items || [];
+    state.catalog = (items || []).map(function (item) {
+      item.low = String(item.name).toLowerCase();
+
+      return item;
+    });
 
     if (state.catalog.length === 0) state.isCatalogAsked = false;
 
-    if (state.isOpen && state.view === 'keep') render();
+    if (state.isOpen && state.view === 'keep') renderDetail();
   }
 
   function close() {
     state.isOpen = false;
     isPointerDown = false;
+    isRedrawHeld = false;
 
     if (!ui) return;
 
@@ -1581,16 +1858,16 @@
     hideTip(document);
     ui.root.style.display = 'none';
 
-    if (document.activeElement === ui.search) ui.search.blur();
+    if (ui.root.contains(document.activeElement)) document.activeElement.blur();
   }
 
-  // Closing is a cancel: a number half typed into an amount field is put back before the blur would save it.
+  // Closing is a cancel: a number half typed into an amount box is put back before leaving the box would save it.
   function putBackTypedAmount() {
     var active = document.activeElement;
 
-    if (!active || active.className !== 'sh-amount') return;
+    if (!active || !ui.root.contains(active) || !active.hasAttribute('data-keep')) return;
 
-    active.value = active.getAttribute('data-shown');
+    active.value = active.shShown;
     active.blur();
   }
 
@@ -1599,14 +1876,14 @@
     build();
     clearBusy();
     settleSentKeeps();
-    var toneClass = TONE_ICON[tone] ? ' sh-' + tone : '';
 
-    // With the panel closed the plugin shows the line as an Exiled's Toolkit toast instead.
-    if (!state.isOpen) return;
+    // With the window closed the plugin shows the line as an Exiled's Toolkit toast instead.
+    if (state.isOpen) drawStatus(text, tone);
+  }
 
-    ui.status.className = 'sh-status' + toneClass;
-    ui.status.innerHTML = text && TONE_ICON[tone] ? TONE_ICON[tone] : '';
-    ui.status.appendChild(el('span', '', text));
+  function drawStatus(text, tone) {
+    look().text(ui.status, text);
+    look().cls(ui.status, 'ex-say' + (tone === 'bad' ? ' bad' : tone === 'ok' ? ' ex-good' : tone === 'warn' ? ' ex-warn' : ''));
   }
 
   // The inventory's Mods menu, with this mod's rows in it, comes from Exiled's Toolkit; the plugin adds them.
@@ -1732,54 +2009,45 @@
     // bar at the top of that box, so the bar stays.
     '.slmh-on>.slmh-box{visibility:visible!important}',
     '.slmh-on>.slmh-box>:not(.bag-tabs){visibility:hidden}',
-    '.slmh-tag.wish{color:#FFC83A}',
-    '.slmh-tag.wish::before{background:#FFC83A;box-shadow:0 0 6px rgba(255,200,58,.6)}',
-    '.slmh-pane{position:absolute;z-index:5;display:flex;flex-direction:column;min-height:0;font-family:"Microsoft YaHei","PingFang SC",sans-serif}',
-    '.slmh-pop{position:fixed;z-index:50;box-sizing:border-box;display:flex;flex-direction:column;padding:14px 16px 12px;border-radius:4px;background:radial-gradient(ellipse at 15% 0%,rgba(150,100,40,.28),transparent 55%),linear-gradient(180deg,#3a3129 0%,#2b241d 55%,#241e18 100%);border:1px solid rgba(220,188,120,.28);box-shadow:0 12px 40px rgba(0,0,0,.6);font-family:"Microsoft YaHei","PingFang SC",sans-serif}',
-    '.slmh-pop::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent 10%,#FFC83A 50%,transparent 90%);opacity:.6}',
+    '.slmh-pane,.slmh-pop{color:#f4efe6;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:13px}',
+    '.slmh-pane{position:absolute;z-index:5;display:flex;flex-direction:column;min-height:0}',
+    '.slmh-pop{position:fixed;z-index:50;box-sizing:border-box;display:flex;flex-direction:column;padding:12px;border:1px solid #5a4d3e;border-radius:14px;background:#17130f}',
     '.slmh-head{display:flex;align-items:center;margin-bottom:10px}',
-    '.slmh-title{display:flex;align-items:center;font-size:15px;font-weight:700;color:#fff;letter-spacing:3px;text-transform:uppercase}',
-    '.slmh-title::before{content:"";width:3px;height:15px;margin-right:9px;background:#FFC83A;box-shadow:0 0 8px rgba(255,200,58,.35)}',
-    '.slmh-sub{margin-left:10px;font-size:12px;color:#a89a82}',
-    '.slmh-x{margin-left:auto;width:26px;height:26px;padding:0;border-radius:4px;border:1px solid rgba(220,188,120,.2);background:none;color:#a89a82;font-size:16px;line-height:1;cursor:pointer;font-family:inherit}',
-    '.slmh-x:hover{border-color:#FFC83A;color:#FFC83A}',
+    '.slmh-title{font-size:17px;font-weight:700}',
+    '.slmh-sub{margin-left:10px;color:#a9a196}',
+    '.slmh-x{margin-left:auto;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:#a9a196;font-size:18px;line-height:1;cursor:pointer;font-family:inherit}',
+    '.slmh-x:hover{background:#40372d;color:#fff}',
     '.slmh-search{position:relative}',
-    '.slmh-search input{width:100%;box-sizing:border-box;height:32px;padding:0 10px 0 30px;background:rgba(20,14,8,.6);border:1px solid rgba(220,188,120,.2);border-radius:4px;color:#f0e8d8;font-size:13px;outline:none;font-family:inherit}',
-    '.slmh-search input::placeholder{color:#7a6e5a}',
-    '.slmh-search input:focus{border-color:rgba(255,200,58,.7)}',
+    '.slmh-search input{width:100%;box-sizing:border-box;height:32px;padding:0 10px 0 30px;border:1px solid #ffffff1c;border-radius:8px;outline:none;background:#0e0b09;color:#f4efe6;font:inherit}',
+    '.slmh-search input::placeholder{color:#a9a196}',
+    '.slmh-search input:focus{border-color:#ffc933}',
     '.slmh-search svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);opacity:.6}',
-    '.slmh-scope{display:flex;margin-top:8px;border:1px solid rgba(220,188,120,.2);border-radius:4px;overflow:hidden;background:rgba(20,14,8,.5)}',
-    '.slmh-scope button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 8px;font-size:12.5px;border:none;background:none;color:#cbbfa8;cursor:pointer;font-family:inherit}',
-    '.slmh-scope button+button{border-left:1px solid rgba(220,188,120,.2)}',
-    '.slmh-scope button:hover{color:#fff}',
-    '.slmh-scope button.on{color:#FFC83A;background:rgba(255,200,58,.13)}',
-    '.slmh-scope b{min-width:16px;padding:0 5px;border-radius:7px;font-size:11px;font-weight:700;background:rgba(255,240,210,.1);color:#cbbfa8}',
-    '.slmh-scope button.on b{background:#FFC83A;color:#2a1f10}',
+    '.slmh-scope{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}',
+    '.slmh-scope button{display:flex;align-items:center;gap:6px;min-height:30px;padding:0 12px;border:0;border-radius:15px;background:#2c251e;color:#d9cfc0;font:inherit;cursor:pointer}',
+    '.slmh-scope button:hover{background:#40372d}',
+    '.slmh-scope button.on{background:#ffc933;color:#1d1608}',
     '.slmh-list{flex:1;min-height:0;overflow-y:auto;margin-top:8px;padding-right:4px}',
-    '.slmh-list::-webkit-scrollbar{width:5px}',
-    '.slmh-list::-webkit-scrollbar-thumb{background:rgba(255,200,58,.3);border-radius:3px}',
-    '.slmh-store{display:flex;align-items:center;gap:7px;padding:9px 2px 4px;cursor:pointer;font-size:11.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#cbbfa8;user-select:none;border-bottom:1px solid rgba(220,188,120,.11)}',
-    '.slmh-list>div:first-child>.slmh-store{padding-top:2px}',
-    '.slmh-store:hover{color:#fff}',
-    '.slmh-store.on{color:#FFC83A}',
-    '.slmh-car{width:9px;font-size:8px;color:#FFC83A}',
-    '.slmh-store .cnt{font-weight:400;letter-spacing:0;text-transform:none;color:#7a6e5a}',
-    '.slmh-open{margin-left:auto;padding:1px 9px;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;border-radius:3px;border:1px solid rgba(255,200,58,.55);background:rgba(255,200,58,.1);color:#FFC83A;cursor:pointer;font-family:inherit}',
-    '.slmh-open:hover{background:rgba(255,200,58,.22)}',
-    '.slmh-open.on{background:#FFC83A;color:#2a1f10}',
-    '.slmh-row{display:flex;align-items:center;gap:9px;margin-top:4px;padding:3px 8px 3px 4px;cursor:pointer;border-radius:4px;background:rgba(70,58,44,.55);border:1px solid rgba(220,188,120,.11);font-size:12.5px;color:#f0e8d8}',
-    '.slmh-row:hover{background:rgba(84,70,52,.7);border-color:rgba(255,200,58,.35)}',
-    '.slmh-ic{width:32px;height:32px;flex:none;background:rgba(10,8,6,.55);border:1px solid rgba(0,0,0,.5);border-radius:4px;display:flex;align-items:center;justify-content:center;color:#a89a82;font-size:13px}',
-    '.slmh-ic img{max-width:28px;max-height:28px}',
-    '.slmh-row .n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.slmh-row .x{color:#FFC83A;font-weight:700;font-size:12px;flex:none}',
-    '.slmh-tag{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;font-size:11px;color:#a89a82}',
-    '.slmh-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:#7a6e5a}',
-    '.slmh-tag.st{color:#8cc56a}',
-    '.slmh-tag.st::before{background:#8cc56a;box-shadow:0 0 6px rgba(140,197,106,.6)}',
-    '.slmh-empty{padding:16px 6px;color:#a89a82;font-size:12.5px;text-align:center}',
-    '.slmh-hint{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12px;color:#a89a82}',
-    '.slmh-hint::before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:#FFC83A;opacity:.7}'
+    '.slmh-list::-webkit-scrollbar{width:6px}',
+    '.slmh-list::-webkit-scrollbar-thumb{background:#5a4d3e;border-radius:3px}',
+    '.slmh-store{display:flex;align-items:center;gap:7px;min-height:30px;margin-top:4px;padding:0 4px;border-radius:8px;font-weight:700;cursor:pointer;user-select:none}',
+    '.slmh-store:hover{background:#2c251e}',
+    '.slmh-store.on{color:#ffc933}',
+    '.slmh-car{width:9px;color:#a9a196;font-size:8px}',
+    '.slmh-store .cnt{color:#a9a196;font-weight:400}',
+    '.slmh-open{margin-left:auto;height:26px;padding:0 10px;border:0;border-radius:8px;background:#40372d;color:#f4efe6;font:inherit;font-weight:700;cursor:pointer}',
+    '.slmh-open:hover{background:#5a4d3e}',
+    '.slmh-open.on{background:#ffc933;color:#1d1608}',
+    '.slmh-row{display:flex;align-items:center;gap:8px;min-height:40px;box-sizing:border-box;margin-top:4px;padding:2px 10px 2px 6px;border-radius:8px;background:#211b16;cursor:pointer}',
+    '.slmh-row:hover{background:#352d25}',
+    '.slmh-ic{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;color:#a9a196;font-weight:700}',
+    '.slmh-ic img{max-width:34px;max-height:34px}',
+    '.slmh-row .n{min-width:0;overflow-wrap:anywhere;line-height:1.2}',
+    '.slmh-row .x{flex:none;color:#ffc933;font-weight:700}',
+    '.slmh-tag{flex:none;margin-left:auto;padding:0 8px;border-radius:9px;background:#40372d;color:#d9cfc0;font-size:12px;font-weight:700;line-height:18px}',
+    '.slmh-tag.st{background:#74d162;color:#10210b}',
+    '.slmh-tag.wish{background:#ffc933;color:#1d1608}',
+    '.slmh-empty{padding:16px 6px;color:#a9a196;text-align:center}',
+    '.slmh-hint{margin-top:8px;color:#a9a196;font-size:12px}'
   ].join('');
 
   // isShown: the station's home tab is chosen, or the inventory's window is open.
@@ -3336,11 +3604,11 @@
 
   // ---- The bag column ----
   //
-  // Cooking Hub and Crafting Hub ask for it through window.__slbagcolumn and hand it an empty element in the stove's or
-  // the workbench's page. Down the left it lists Home, the bag and every home storage; beside that it shows the one
+  // Cooking Hub, Crafting Hub and Brewing Hub ask for it through window.__slbagcolumn and hand it an empty element in
+  // the page of the stove, the workbench or the brewing barrel. Down the left it lists Home, the bag and every home storage; beside that it shows the one
   // picked. The plugin sends only what changed (column()). The column draws at most once a frame, only the parts marked
   // dirty, and keeps one node per row or tile by key, so a redraw writes only the values that changed.
-  var COLUMN_KINDS = { cooking: true, workbench: true };
+  var COLUMN_KINDS = { cooking: true, workbench: true, brew: true };
   // Rows and tiles built at first; more are built when the marker under them scrolls into view.
   var COL_BATCH = 40;
   var COL_DRAG_PX = 6;
@@ -3760,6 +4028,8 @@
   }
 
   function ranks(data) {
+    if (takeMoves(data)) return;
+
     var c = col;
 
     if (!c || !c.menu || !data || String(data.cfg) !== c.menu.cfg || String(data.from) !== c.menu.from) return;

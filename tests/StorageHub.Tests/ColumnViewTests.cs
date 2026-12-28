@@ -208,7 +208,8 @@ public class ColumnViewTests
     {
         Assert.Equal(new PageCommand.Column(StationKind.Cooking, true), PageCommand.Parse("slmod|storagehub|column|cooking|1"));
         Assert.Equal(new PageCommand.Column(StationKind.Workbench, false), PageCommand.Parse("slmod|storagehub|column|workbench|0"));
-        Assert.IsType<PageCommand.Unknown>(PageCommand.Parse("slmod|storagehub|column|brew|0"));
+        Assert.Equal(new PageCommand.Column(StationKind.Brew, false), PageCommand.Parse("slmod|storagehub|column|brew|0"));
+        Assert.IsType<PageCommand.Unknown>(PageCommand.Parse("slmod|storagehub|column|dye|0"));
         Assert.Equal(new PageCommand.ColumnClose(), PageCommand.Parse("slmod|storagehub|columnClose"));
     }
 

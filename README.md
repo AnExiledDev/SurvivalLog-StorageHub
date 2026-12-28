@@ -21,7 +21,7 @@ Survival Log makes you open storage after storage to find something, and again t
   Pointing at an item in the list shows its item tooltip when Info Pack 0.8.4 or later is installed (optional). Without it you get a short tooltip with the count and the storage.
 - **Storage tabs at stations**: the stove, rat cage, brewing barrel, dye vat, shredder, ration press, drone trade and workbench get a bag tab for every home storage holding something they can use, next to the game's storage tabs.
 - **Storage tabs at home**: at home, opening a storage, the neighbor's basket or the car trunk gives every home storage a tab above your bag, empty or not, each named after its storage, so you can move things between any of them. When they do not fit, the bag tab and Home stay put and the rest scroll by whole tabs with the arrows or the mouse wheel, and A and D bring the chosen tab into view. When you loot out exploring, the screen looks the same as without the mod.
-- **Bag column for the hubs**: when Cooking Hub or Crafting Hub shows its new screen at the stove or the workbench, Storage Hub fills the column beside it. It lists Home, your bag and every home storage, each with a bar for how full it is. A yellow dot marks a storage that has something the chosen recipe needs. Open one to see its items, merged into one tile per item or in its real slots, with search and Sort. Home also lists what lies on the floor at home, and you can move those items into a storage or your bag. Drag an item onto a storage to move it, or right click it for "Move to", which lists the best storages first. Drag a storage to change the order, and the game keeps it. Turn it off with `BagColumn`.
+- **Bag column for the hubs**: with Cooking Hub, Crafting Hub or Brewing Hub installed (optional), their screens at the stove, the workbench and the brewing barrel get a column from Storage Hub. It lists Home, your bag and every home storage, each with a bar for how full it is. A yellow dot marks a storage that has something the chosen recipe needs. Open one to see its items, merged into one tile per item or in its real slots, with search and Sort. Home also lists what lies on the floor at home, and you can move those items into a storage or your bag. Drag an item onto a storage to move it, or right click it for "Move to", which lists the best storages first. Drag a storage to change the order, and the game keeps it. Turn it off with `BagColumn`.
 - **Scrolling mouse slots**: the rat cage's mouse slots scroll past three rows, instead of the whole screen shrinking to fit a big cage.
 - **Drone deliveries**: turn on `AutoPutAway` and, when a drone comes home, what it brought is put away into the storages tagged for it.
 - **Tidy storages**: turn on `OrganizeOnOpen` and opening a storage tidies it. Big items go toward the bottom-right and small ones usually toward the top-left, packed so there are as few wasted gaps as possible and as much room as possible for big items. Items of the same kind stay together when that costs no room. Partial stacks of the same item are topped up from each other first. The game's Sort button packs the same way.
@@ -29,7 +29,7 @@ Survival Log makes you open storage after storage to find something, and again t
 
 The keep list, drone deliveries, tidying and stack merging each have their own setting, so you can turn off the ones you don't want (see [CONFIG.md](CONFIG.md)). Drone deliveries and tidying on open start off, since they move your things without a click. Turn them on in the config or on the Mod Manager's Mods screen.
 
-The panel, the Mods menu entries and every message follow the game's language: English, Chinese, Korean, Japanese, Russian or French. Korean, Japanese, Russian and French are machine translations and need Exiled's Toolkit 0.47.0 or later. The game has no French pack, so to get French, pick it in the Toolkit's `Language` setting. Item and storage names are the same ones the game shows.
+The panel, the Mods menu entries and every message follow the game's language: English, Chinese, Korean, Japanese, Russian or French. Korean, Japanese, Russian and French are machine translations. The game has no French pack, so to get French, pick it in the Toolkit's `Language` setting. Item and storage names are the same ones the game shows.
 
 Storage Hub keeps nothing of its own in your save and does not edit game files. If you remove the mod, the items it moved stay where they are.
 
@@ -38,13 +38,14 @@ Storage Hub keeps nothing of its own in your save and does not edit game files. 
 The chest button at the top of the HUD's tool column opens and closes it once a save is loaded. A key can do the same: `ToggleKey` is unbound by default, so set one in the settings if you want it, and it does nothing while you type in a text box. `Esc` and the `x` in the top-right corner close it too. While the panel is open, the game's hotkeys are paused, so typing in the search box does not also open a game menu.
 
 - Three tabs along the top switch between "Items", "Rotting soon" and "Keep in bag". Each shows how many rows it holds. The "Rotting soon" count turns red when something has spoiled or has under an hour left.
-- The search box filters the list by name. With several words, an item has to match all of them. The "All places" drop-down beside it shows only the items in one storage, or in your bag.
-- Each item row shows its icon, name and total, and under the name where it sits, your bag first (for example "Bag 4", then "Fridge 12").
-- Click an item on the left to see it on the right: its total and how many places hold it, then one row per place (Bag, Storage or Drawer) with how many are there.
-- "Take all" on a storage's row moves that storage's stacks of the item into your bag. With [Stacking](https://www.nexusmods.com/survivallog/mods/74) installed (optional), a row holding more than one also has a slider: drag it to pick how many, then press "Take 5" to take just that many. Without Stacking the game can only move whole stacks, so there is no slider and a line under the item says so. "Take all into bag" at the top takes the item from every place that holds it.
-- "Put away" on the Bag row, or "Put away by tag" at the top, puts your bag's stacks of that one item away.
-- "Put bag away" (the big button at the bottom right) and "Put floor away" beside it put away your whole bag, or everything on the floor at home.
-- The result shows on the status line at the bottom, for example `Moved 4 stacks.` or `Moved 3 stacks. 1 had nowhere to go: Rope.` It is green when everything moved, amber when something was left behind and red when something failed. When the panel is closed, results show as a short message near the bottom of the screen instead.
+- The list on the left shows your bag, every storage and the floor at home, each with its picture and how many of its slots are taken. Pick one to see only what is there, with the amounts in that place. Above it is your bag's weight and how much you can carry.
+- "Items" shows a tile for each kind of item, with its picture, name, total and where it sits, your bag first. Food also shows how long it has left. Search by name (with several words, an item has to match all of them), show one kind of item, such as Food, or sort by name, by amount or by what spoils first.
+- Click an item to see it on the right: its total, then a row for each place that holds it, with how many are there and when they spoil.
+- "Take all" on a storage's row moves that storage's stacks of the item into your bag. "Take all into bag" takes the item from every place that holds it.
+- Click a place's row to open it. It lists the storages you can move the item to, best ones first: "Tagged" ones, then ones that already hold it, then the ones with room. With [Stacking](https://www.nexusmods.com/survivallog/mods/74) installed (optional), a slider lets you pick how many to take or move. Without Stacking the game can only move whole stacks, so there is no slider and a line under the item says so.
+- "Put away" on the Bag row, or "Put away by tag", puts your bag's stacks of that one item away. "Pick up" on the Floor row puts all of the item that lies on the floor into your bag.
+- "Put bag away" and "Put floor away" at the bottom right put away your whole bag, or everything on the floor at home.
+- The result shows at the bottom left, for example `Moved 4 stacks.` or `Moved 3 stacks. 1 had nowhere to go: Rope.` It is green when everything moved, amber when something was left behind and red when something failed. When the panel is closed, results show as a short message near the bottom of the screen instead.
 - Storages with the same name are numbered, like `Wooden Box` and `Wooden Box 2`, so you can tell them apart.
 - Pointing at a button for a moment shows what it does. Pointing at an item shows its item tooltip from [Info Pack](https://www.nexusmods.com/survivallog/mods/81) 0.8.7 or later when it is installed (optional), or a short one with its name and where it sits when it is not.
 - The list refreshes every second while the panel is open.
@@ -55,7 +56,7 @@ Before a save is loaded, the panel opens empty and says `Not available right now
 
 The "Rotting soon" tab lists food that spoils: everything in your bag, your storages and on the floor at home, soonest first, with where it sits and the time left (`spoiled`, `under 1h`, `5h`, `2d 3h`). The list is split into Spoiled, Under a day, This week and Later. Spoiled food and food with under an hour left are shown in red, and food with under a day left in amber. Items that never spoil, and food the game has stopped spoiling, are left out. The time left is the same as the game's item tooltip shows.
 
-The search box filters this list too, and clicking a row shows that item on the right. Food that is only on the floor has no detail to show, so its rows don't click. The "Items" tab goes back to the full item list.
+The search box and the list of places filter this list too, and clicking a row shows that item on the right.
 
 ### Mods menu
 
@@ -83,12 +84,12 @@ Floor pickup uses the same order, then falls back to your bag. Items the game's 
 
 The keep list names items you always want on you, and how many of each. Putting your bag away leaves that many in your bag and stores the rest. That covers "Put bag away" and "Put away" on one item in the panel, and "Put bag away" in the Mods menu. Floor pickup and drone deliveries ignore the list.
 
-- The "Keep in bag" tab opens the list on the left. Each row shows the item's icon and name, how many to keep, how many your bag holds now, and a bar that fills as your bag gets to that amount. When your bag holds fewer than that, the bar and the count turn amber and say how many you are short.
+- The "Keep in bag" tab opens the list. Each row shows the item's icon and name, how many to keep, how many your bag holds now, and a bar that fills as your bag gets to that amount. When your bag holds fewer than that, the bar and the count turn amber and say how many you are short.
 - Use `-` and `+` to change the amount, or type a number and press Enter. `Esc` while typing puts the old number back and closes the panel. Amounts go from 0 to 9999.
 - An amount of 0 keeps the item on the list but keeps none of it, so you can turn one item off without losing its place.
 - The `x` at the end of a row takes the item off the list.
 - The right side adds items. With the search box empty it shows what is in your bag. Type a name to search every item in the game (while that list is still loading, it searches the items you own). "+ Keep" adds the item, keeping as many as your bag holds now, or 1 if it holds none.
-- On the "Items" list, each row has a bell that shows when you point at the row and adds the item the same way. Once the item is on the list, the bell stays lit with the amount on it, and pressing it opens the list. The item's detail on the right has the same button, with words ("Keep" or "Keep 5").
+- On the "Items" list, each tile has a bell that shows when you point at the tile and adds the item the same way. Once the item is on the list, the bell stays lit with the amount on it, and pressing it opens the list. The item's detail on the right has the same button, with words ("Keep" or "Keep 5").
 - Changes are saved a moment after you stop clicking, and the status line confirms them, for example `Keeping 5 Red Apple in your bag.`
 - After a put-away, the status line says what stayed, for example `Moved 4 stacks. Kept in your bag: 6 Red Apple.`
 - Each row says how many your home storages hold ("12 in storage"). When your bag is short of an item and no home storage holds any, the row says "None in storage" in red.
@@ -171,7 +172,7 @@ Before a tidy, partial stacks of the same item are topped up from each other. A 
 - The [BepInEx Pack for Survival Log](https://www.nexusmods.com/survivallog/mods/12), the BepInEx 6 (IL2CPP) build for the game.
 - Optional: [Stacking](https://www.nexusmods.com/survivallog/mods/74). With it, the panel can take part of a stack and "Fill bag from storage" takes just the amount short.
 - Optional: [Info Pack](https://www.nexusmods.com/survivallog/mods/81) 0.8.7 or newer, for its item tooltips in the panel.
-- [Exiled's Toolkit](https://github.com/AnExiledDev/SurvivalLog-ExiledToolkit) 0.38.0 or newer. Storage Hub does not load without it. It draws the Mods menu, keeps the toggle key quiet while you type, shows results as toasts while the panel is closed, applies settings changed on the Mod Manager's Mods screen without a restart, and its UI size setting draws the Storage Hub panel and the inventory's Storage Hub window bigger or smaller. Storage Hub's own `UiScale` under Interface sets a size for this mod alone. At 0, the default, it follows the Toolkit's.
+- [Exiled's Toolkit](https://github.com/AnExiledDev/SurvivalLog-ExiledToolkit) 0.51.0 or newer. Storage Hub does not load without it. It draws the Mods menu, keeps the toggle key quiet while you type, shows results as toasts while the panel is closed, applies settings changed on the Mod Manager's Mods screen without a restart, and its UI size setting draws the Storage Hub panel and the inventory's Storage Hub window bigger or smaller. Storage Hub's own `UiScale` under Interface sets a size for this mod alone. At 0, the default, it follows the Toolkit's.
 - Optional: [Mod Manager](https://www.nexusmods.com/survivallog/mods/73). With it, you can change every setting in game on its Mods screen and see what each one does, without opening the config file.
 
 ## Install
@@ -196,7 +197,7 @@ The keep list is not in that file. Change it in the panel ("Keep in bag").
 
 Built against BepInEx `6.0.0-be.788`.
 
-Check `BepInEx\LogOutput.log` for a line starting `===== Storage Hub 0.18.3 started`. The lines after it name the toggle key and whether verbose logging and the keep list are on, say which game hooks went in, how the tidy and delivery settings are set, and, when a keep list was found, how many items it holds. A hook that failed gets a line starting `could not hook`, which says what will not work. A setting changed on the Mods screen writes its line again.
+Check `BepInEx\LogOutput.log` for a line starting `===== Storage Hub 0.19.0 started`. The lines after it name the toggle key and whether verbose logging and the keep list are on, say which game hooks went in, how the tidy and delivery settings are set, and, when a keep list was found, how many items it holds. A hook that failed gets a line starting `could not hook`, which says what will not work. A setting changed on the Mods screen writes its line again.
 
 The same lines are in `BepInEx\storage-hub.log`, which survives restarts, along with every move the mod makes.
 

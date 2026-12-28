@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using ExiledToolkit.Game;
 using GameCore.HotUpdate;
@@ -41,6 +42,7 @@ internal sealed class GameStorages
     private static readonly TableCache<int, Config_Item?> ItemRows = new();
     private static readonly TableCache<int, string> ItemNames = new();
     private static readonly TableCache<int, string?> FurnitureNames = new();
+    private static readonly TableCache<int, string?> CategoryNames = new();
     private static readonly TableCache<int, bool> MaterialRacks = new();
 
     private static Il2CppSystem.Type? _itemDataType;
@@ -53,6 +55,7 @@ internal sealed class GameStorages
     private readonly Dictionary<long, float> _daysLeft = new();
     private readonly Dictionary<long, int> _cells = new();
     private bool _hasReportedTabOrder;
+    private readonly Dictionary<long, int> _storageKinds = new();
     private readonly RawItemCache _raw;
     private readonly List<RawItemCache.Item> _rawItems = new();
     private readonly StackReuse _stacks = new();
@@ -227,6 +230,7 @@ internal sealed class GameStorages
 
         ItemNames.Clear();
         FurnitureNames.Clear();
+        CategoryNames.Clear();
         _namedWorld = world.Pointer;
     }
 
@@ -258,6 +262,7 @@ internal sealed class GameStorages
     public void Forget()
     {
         _furnitures.Clear();
+        _storageKinds.Clear();
         _clocks.Clear();
         _daysLeft.Clear();
         _cells.Clear();
@@ -545,6 +550,36 @@ internal sealed class GameStorages
         return GameNames.NonEmpty(item?.WebIcon) ?? GameNames.NonEmpty(item?.Icon);
     }
 
+    /// <summary>The furniture table's row for a storage from the last Read, or null for the bag, the drawer and the floor.</summary>
+    public int? StorageKindOf(long ownerId) => _storageKinds.TryGetValue(ownerId, out var configId) ? configId : null;
+
+    /// <summary>The picture the furniture table names for one kind of furniture, as the table writes it.</summary>
+    public static string? FurnitureIconName(int configId)
+    {
+        var table = GameSingleton.Existing<ConfigManager>()?._Config_Furniture_Dict;
+
+        return table != null && table.TryGetValue(configId, out var row) ? GameNames.NonEmpty(row?.ICON) : null;
+    }
+
+    /// <summary>
+    /// The item's category and its name in the game's language (ConstantText_Text_ItemType and the number), or null
+    /// for an item with no row or a category with no name.
+    /// </summary>
+    public static (int Id, string Name)? CategoryOf(int configId, bool isChinese)
+    {
+        var config = GameSingleton.Existing<ConfigManager>();
+
+        if (config == null || ItemRow(config, configId) is not { } row) return null;
+
+        var category = row._Category_k__BackingField;
+
+        CategoryNames.Use(config.Pointer.ToInt64(), isChinese);
+
+        if (!CategoryNames.TryGet(category, out var name)) name = CategoryNames.Set(category, GameNames.Translate(config, "ConstantText_Text_ItemType" + category.ToString(CultureInfo.InvariantCulture)));
+
+        return name == null ? null : (category, name);
+    }
+
     /// <summary>
     /// Every piece of home furniture with a bag that counts as the player's storage; read only, so a hook may call it.
     /// The neighbor's basket is left out: what sits in it is staged for her or is her gift.
@@ -722,13 +757,17 @@ internal sealed class GameStorages
         for (var i = 0; i < homes.Count; i++)
         {
             _furnitures[homes[i].InstanceId] = homes[i];
+            _storageKinds[homes[i].InstanceId] = homes[i].AgentConfigId;
 
             var isRack = IsMaterialRack(config, homes[i]);
 
             storages.Add(new Storage(homes[i].InstanceId, names[i], StorageKind.Furniture, DroneBayOf(homes[i]), isRack, isRack && IsRobotPutOff(homes[i])));
         }
 
-        if (basket != null) storages.Add(new Storage(basket.InstanceId, FurnitureName(config, basket, isChinese), StorageKind.Basket));
+        if (basket == null) return;
+
+        _storageKinds[basket.InstanceId] = basket.AgentConfigId;
+        storages.Add(new Storage(basket.InstanceId, FurnitureName(config, basket, isChinese), StorageKind.Basket));
     }
 
     /// <summary>The rack's own switch that stops robots putting items in, failing soft to "on" so the rack stays a target.</summary>

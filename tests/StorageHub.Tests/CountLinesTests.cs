@@ -16,8 +16,9 @@ public class CountLinesTests
     {
         _engine.Execute(Resource("StorageHub.Tests.PageFake.js"));
         _engine.Execute(Resource("ExiledToolkit.api.js"));
-        // The plugin puts the Toolkit's text.js in front of page.js.
+        // The plugin puts the Toolkit's text.js and look.js in front of page.js.
         _engine.Execute(Resource("ExiledToolkit.text.js"));
+        _engine.Execute(Resource("ExiledToolkit.look.js"));
         _engine.Execute(Resource("StorageHub.page.js"));
     }
 
@@ -80,11 +81,11 @@ public class CountLinesTests
         _engine.Execute("window.__storagehub.open(" + HubView.Build(home, _ => null) + ")");
     }
 
-    private string Header() => _engine.Evaluate("document.querySelector('.sh-sub').textContent").AsString();
+    private string Header() => _engine.Evaluate("document.querySelector('.ex-sub').textContent").AsString();
 
     // The fake page runs a listener only on the element it is added to, so the click goes to the panel root.
     private void PickFirstItem() => _engine.Execute(
-        "var row = document.querySelectorAll('[data-item]')[0];" +
+        "var row = document.querySelectorAll('[data-act=\"item\"]')[0];" +
         "var root = row; while (root.parentElement && root.parentElement !== document.body) root = root.parentElement;" +
         "root.fire('click', { type: 'click', target: row, stopPropagation: function () {}, preventDefault: function () {} });");
 

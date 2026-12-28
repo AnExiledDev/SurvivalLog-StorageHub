@@ -298,11 +298,6 @@
       "zh": "留",
       "text": "残す"
     },
-    "StorageHub.Texts.Page.keepN": {
-      "en": "Keep {0}",
-      "zh": "留 {0}",
-      "text": "{0}を残す"
-    },
     "StorageHub.Texts.Page.keepOnTip": {
       "en": "On the keep list. Click to open the list and change the amount.",
       "zh": "已在「留在背包」清单里。点击打开清单修改数量。",
@@ -373,11 +368,6 @@
       "zh": "背包是空的。在上方输入名称可以查找任意物品。",
       "text": "バッグは空です。上に名前を入力すると、どのアイテムでも探せます。"
     },
-    "StorageHub.Texts.Page.moreResults": {
-      "en": "{0} more. Type more of the name to narrow it down.",
-      "zh": "还有 {0} 个。多输入一些名称可以缩小范围。",
-      "text": "ほかに{0}個あります。名前をもう少し入力すると絞り込めます。"
-    },
     "StorageHub.Texts.Page.hintBag": {
       "en": "These are in your bag now. Type a name above to search every item in the game.",
       "zh": "这些是背包里现有的物品。在上方输入名称可以搜索游戏里的所有物品。",
@@ -418,11 +408,6 @@
       "zh": "这里没有会腐败的东西。",
       "text": "ここに傷む物はありません。"
     },
-    "StorageHub.Texts.Page.floorOnlyTip": {
-      "en": "This is only on the floor. \"Put floor away\" picks it up.",
-      "zh": "只在地面上。「收纳地面物品」会把它收起来。",
-      "text": "床にしかありません。「床を片付ける」で拾えます。"
-    },
     "StorageHub.Texts.Page.pickItem": {
       "en": "Pick an item on the left.",
       "zh": "在左边选一个物品。",
@@ -447,16 +432,6 @@
       "en": "All places",
       "zh": "所有地方",
       "text": "すべての場所"
-    },
-    "StorageHub.Texts.Page.placeTip": {
-      "en": "Show only the items in one place",
-      "zh": "只显示某个地方的物品",
-      "text": "1つの場所のアイテムだけを表示"
-    },
-    "StorageHub.Texts.Page.keepingBag": {
-      "en": "keeping {0} in your bag",
-      "zh": "背包里留 {0} 个",
-      "text": "バッグに{0}個残す"
     },
     "StorageHub.Texts.Page.whereIs": {
       "en": "Where it is",
@@ -507,11 +482,6 @@
       "en": "Storage",
       "zh": "储物家具",
       "text": "収納"
-    },
-    "StorageHub.Texts.Page.kindDrawer": {
-      "en": "Drawer",
-      "zh": "抽屉",
-      "text": "引き出し"
     },
     "StorageHub.Texts.Page.kindBasket": {
       "en": "Basket",
@@ -707,11 +677,6 @@
       "en": "Take all of this item from {0} into your bag",
       "zh": "把{0}里的这种物品全部收进背包",
       "text": "{0}からこのアイテムを全部取り出してバッグに入れます"
-    },
-    "StorageHub.Texts.Page.amountTip": {
-      "en": "Drag to pick how many to take",
-      "zh": "拖动选择取出多少",
-      "text": "ドラッグして取り出す数を選びます"
     },
     "StorageHub.Texts.Page.noSplit": {
       "en": "Taking part of a stack needs the Stacking mod, so you can only take all of it from each place.",
@@ -936,6 +901,11 @@
       "zh": "在灶台、鼠笼、酿酒桶、染料桶、粉碎机、口粮压制机、无人机交易和工作台的背包标签旁，为每个放着这里能用的物品的家中储物家具加一个标签，和游戏原本的储物标签并列。在家里打开储物家具、邻居的篮子或小汽车后备箱时，每个家中储物家具也都会在背包上方有一个标签，空的也有。默认开启。",
       "text": "コンロ、ネズミのケージ、醸造樽、染色桶、シュレッダー、レーションプレス、ドローン取引、作業台で、その設備で使える物が入った家の収納ごとに、バッグのタブを追加します。ゲームの収納タブの隣に並びます。家で収納、隣人のかご、車のトランクを開いた時も、空かどうかに関係なく、すべての家の収納のタブがバッグの上に出ます。初期値：オン。"
     },
+    "StorageHub.config.Stations.BagColumn": {
+      "en": "Shows your bag and every home storage in one column on the Cooking Hub, Crafting Hub and Brewing Hub screens, where you can search, sort and move items. It does nothing without one of those mods. Default: on.",
+      "zh": "在 Cooking Hub、Crafting Hub 和 Brewing Hub 的界面上显示一栏，里面有背包和所有家中储物家具，可以搜索、整理和移动物品。没有安装其中任何一个模组时不起作用。默认开启。",
+      "text": "Cooking Hub、Crafting Hub、Brewing Hub の画面に、バッグと家のすべての収納を1列に表示します。そこでアイテムを検索、整理、移動できます。どのMODも入っていなければ何もしません。初期値：オン。"
+    },
     "StorageHub.Texts.MovedTo": {
       "en": "Moved {0}.",
       "zh": "已移动：{0}。",
@@ -1066,10 +1036,55 @@
       "zh": "取消选择",
       "text": "選択を解除"
     },
-    "StorageHub.config.Stations.BagColumn": {
-      "en": "Lets the new Cooking Hub and Crafting Hub screens show your bag and every home storage in one column beside the stove and the workbench, where you can search, sort and move items. It does nothing until one of those screens is turned on. Default: on.",
-      "zh": "让 Cooking Hub 和 Crafting Hub 的新界面在灶台和工作台旁显示一栏，里面有背包和所有家中储物家具，可以搜索、整理和移动物品。只有打开其中一个新界面时才会生效。默认开启。",
-      "text": "Cooking Hub と Crafting Hub の新しい画面で、コンロと作業台の横にバッグと家のすべての収納を1列に表示します。そこでアイテムを検索、整理、移動できます。どちらかの画面をオンにするまでは何もしません。初期値：オン。"
+    "StorageHub.Texts.Page.weight": {
+      "en": "Bag weight",
+      "zh": "背包重量",
+      "text": "バッグの重さ"
+    },
+    "StorageHub.Texts.Page.sortName": {
+      "en": "Name",
+      "zh": "名称",
+      "text": "名前"
+    },
+    "StorageHub.Texts.Page.sortCount": {
+      "en": "Amount",
+      "zh": "数量",
+      "text": "数"
+    },
+    "StorageHub.Texts.Page.sortSoon": {
+      "en": "Spoils first",
+      "zh": "最快变质",
+      "text": "傷みが早い順"
+    },
+    "StorageHub.Texts.Page.pickUp": {
+      "en": "Pick up",
+      "zh": "拿起",
+      "text": "拾う"
+    },
+    "StorageHub.Texts.Page.pickUpTip": {
+      "en": "Pick all of this item up off the floor and put it in your bag",
+      "zh": "把地面上的这种物品全部捡进背包",
+      "text": "床にあるこのアイテムをすべて拾ってバッグに入れます"
+    },
+    "StorageHub.Texts.Page.spoilsIn": {
+      "en": "Spoils in {0}",
+      "zh": "{0}后腐败",
+      "text": "あと{0}で腐ります"
+    },
+    "StorageHub.Texts.Page.amountOf": {
+      "en": "{0} of {1}",
+      "zh": "{0} / {1}",
+      "text": "{0} / {1}"
+    },
+    "StorageHub.Texts.Page.nowhereToMove": {
+      "en": "You have no other storage at home to move this to.",
+      "zh": "家里没有别的储物家具可以放它。",
+      "text": "家にはこれを移せるほかの収納がありません。"
+    },
+    "StorageHub.Texts.Page.amountTip": {
+      "en": "Drag to pick how many",
+      "zh": "拖动选择数量",
+      "text": "ドラッグして数を選びます"
     }
   }
 }

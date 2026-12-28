@@ -357,7 +357,7 @@ public class ColumnPageTests
     {
         _engine.Execute("window.__storagehub.bagColumn(true);");
 
-        Assert.True(Is("window.__slbagcolumn.mount(columnHost, { kind: 'brew' }) === null"));
+        Assert.True(Is("window.__slbagcolumn.mount(columnHost, { kind: 'dye' }) === null"));
         Assert.False(Is("root()"));
     }
 

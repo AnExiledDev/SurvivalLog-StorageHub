@@ -27,7 +27,7 @@ internal sealed class WebPage
         {
             // The words are a few kilobytes, and once went out with every call; the Toolkit sends them only when the page lacks them.
             Words = isChinese => PageStatement.Script(isChinese, _toggleKey),
-            ToolkitScripts = new[] { ExiledToolkit.Web.WebPage.Text },
+            ToolkitScripts = new[] { ExiledToolkit.Web.WebPage.Text, ExiledToolkit.Web.WebPage.Look },
         };
     }
 
@@ -46,7 +46,8 @@ internal sealed class WebPage
 
     public void Open(string viewJson) => _script.Call($"open({viewJson})");
 
-    public void Show(string viewJson) => _script.Call($"setData({viewJson})");
+    /// <summary>What changed in the view since the last one the page took. False when it could not be sent.</summary>
+    public bool Show(string viewJson) => _script.Call($"setData({viewJson})");
 
     public void Close() => _script.Call("close()");
 
@@ -56,13 +57,13 @@ internal sealed class WebPage
     /// <summary>The home storage list beside a station; "null" tells the page the list is turned off. False when it could not be sent.</summary>
     public bool Station(string stationJson) => _script.Call($"station({stationJson})");
 
-    /// <summary>What changed for the bag column beside the stove or the workbench. False when it could not be sent.</summary>
+    /// <summary>What changed for the bag column beside the stove, the workbench or the brewing barrel. False when it could not be sent.</summary>
     public bool Column(string columnJson) => _script.Call($"column({columnJson})");
 
     /// <summary>The best places to move one item to, for the bag column's Move to menu.</summary>
     public bool Ranks(string ranksJson) => _script.Call($"ranks({ranksJson})");
 
-    /// <summary>Whether the bag column is offered to the stove and workbench pages; off takes down any column shown.</summary>
+    /// <summary>Whether the bag column is offered to the stove, workbench and brewing barrel pages; off takes down any column shown.</summary>
     public bool BagColumn(bool isOn) => _script.Call($"bagColumn({(isOn ? "true" : "false")})");
 
     /// <summary>

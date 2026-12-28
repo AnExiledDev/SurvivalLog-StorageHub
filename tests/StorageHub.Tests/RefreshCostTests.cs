@@ -173,7 +173,7 @@ public class RefreshCostTests
     [Fact]
     public void An_unchanged_print_hands_back_the_view_already_built_and_a_new_one_asks_for_a_build()
     {
-        var built = new BuiltView();
+        var built = new Built<string>();
         var view = built.Keep(Print(), "{\"view\":1}");
 
         Assert.True(built.TryGet(Print(), out var again));
@@ -184,7 +184,7 @@ public class RefreshCostTests
     [Fact]
     public void Nothing_counts_as_built_before_the_first_view()
     {
-        Assert.False(new BuiltView().TryGet(0, out _));
+        Assert.False(new Built<string>().TryGet(0, out _));
     }
 
     // ---- Nothing sent that the page already has ----

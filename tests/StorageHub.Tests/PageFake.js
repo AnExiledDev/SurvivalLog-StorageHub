@@ -129,10 +129,17 @@ var FakeElement = class {
     this.text = value == null ? '' : String(value);
   }
 
-  // Markup is kept as text only; the script sets it for icons and to empty a list.
-  get innerHTML() { return this.text; }
+  // Markup is kept as text only; the script sets it for icons and to empty a list. A drawing on its own is an element
+  // too, since the script takes it out of the box it was made in.
+  get innerHTML() { return this.children.length === 1 && this.children[0].markup || this.text; }
 
-  set innerHTML(value) { this.textContent = value; }
+  set innerHTML(value) {
+    var isDrawing = this.tagName === 'DIV' && /^<svg [^]*<\/svg>$/.test(value);
+
+    this.textContent = isDrawing ? '' : value;
+
+    if (isDrawing) this.appendChild(new FakeElement('svg', this.ownerDocument)).markup = value;
+  }
 
   getBoundingClientRect() {
     var r = this.rect;
@@ -167,7 +174,7 @@ var FakeElement = class {
 
   focus() { if (this.ownerDocument) this.ownerDocument.activeElement = this; }
 
-  blur() { if (this.ownerDocument && this.ownerDocument.activeElement === this) this.ownerDocument.activeElement = null; }
+  blur() { if (this.ownerDocument && this.ownerDocument.activeElement === this) this.ownerDocument.activeElement = this.ownerDocument.body; }
 
   select() {}
 
@@ -256,7 +263,7 @@ function matchesChain(element, parts) {
 // A tag, classes, ids, attributes and :not() (".bag-tab[data-owner]", "#sh-tip", "[data-tip]", ".bag-tab:not(.slmh-tab)"); the script asks the page for
 // nothing else along the paths the tests take.
 function matchesCompound(element, selector) {
-  var steps = selector.match(/^[a-z]+|\.[\w-]+|#[\w-]+|\[[\w-]+\]|:not\([^)]+\)/g) || [];
+  var steps = selector.match(/^[a-z]+|\.[\w-]+|#[\w-]+|\[[\w-]+(?:="[^"]*")?\]|:not\([^)]+\)/g) || [];
 
   if (steps.join('') !== selector) throw new Error('the fake page does not know the selector "' + selector + '"');
 
@@ -267,7 +274,9 @@ function matchesCompound(element, selector) {
       case '#':
         return element.id === step.slice(1);
       case '[':
-        return element.hasAttribute(step.slice(1, -1));
+        var pair = step.slice(1, -1).split('=');
+
+        return element.hasAttribute(pair[0]) && (pair.length === 1 || element.getAttribute(pair[0]) === pair[1].slice(1, -1));
       case ':':
         return !matchesCompound(element, step.slice(5, -1));
       default:
@@ -297,7 +306,8 @@ var FakeDocument = class {
     this.head.isRoot = true;
     this.body.isRoot = true;
     this.documentElement = this.body;
-    this.activeElement = null;
+    // With nothing focused a browser names the body.
+    this.activeElement = this.body;
     this.frames = [];
   }
 
@@ -421,20 +431,21 @@ function openPop() {
   return gameDoc.querySelector('.slmh-pop');
 }
 
-// A button with a tip inside the Storage Hub panel, at 600 to 700 across and 350 to 400 down, with the plate zoomed to
+// A button with a tip inside the Storage Hub panel, at 600 to 700 across and 350 to 400 down, with the window zoomed to
 // zoom; the tip it shows measures 200 by 50 unzoomed. Returns the tip once its wait has run.
 function tipAt(zoom) {
-  // An empty status line builds the panel without drawing a list the fake page could not hold.
+  // An empty status line builds the panel without drawing a list.
   window.__storagehub.status('', '');
 
-  var plate = document.querySelector('.sh-plate');
+  var root = document.getElementById('sh-root');
+  var plate = document.querySelector('.ex-win');
   var target = document.createElement('button');
 
-  plate.style.zoom = zoom === 1 ? '' : String(zoom);
+  root.style.zoom = zoom === 1 ? '' : String(zoom);
   target.setAttribute('data-tip', 'Put everything away');
   target.rect = { left: 600, top: 350, width: 100, height: 50 };
   plate.appendChild(target);
-  document.getElementById('sh-root').fire('mouseover', { target: target });
+  root.fire('mouseover', { target: target });
 
   var tip = null;
 

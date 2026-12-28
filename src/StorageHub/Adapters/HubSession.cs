@@ -37,8 +37,8 @@ internal sealed class HubSession
     private readonly KeepListKeeper _keep;
     private readonly Dictionary<int, string?> _iconPaths = new();
     private readonly StatusLine _status = new();
-    private readonly BuiltView _built = new();
-    private readonly BuiltView _builtStation = new();
+    private readonly Built<HubParts> _built = new();
+    private readonly Built<string> _builtStation = new();
     private readonly StationAnswers _stationAnswers = new();
     private readonly ColumnAnswers _columnAnswers = new();
     private readonly Func<bool> _isSliceSpent;
@@ -56,7 +56,9 @@ internal sealed class HubSession
     private long _sliceEndsAt;
     private BesideBagStep _besideBag = new BesideBagStep.Idle();
     private Inventory _inventory = Inventory.Empty;
-    private string _shownView = "";
+    // What the page holds; null once a send failed or the page was reloaded, and it then gets everything again.
+    private HubParts? _shownView;
+    private readonly Dictionary<int, string?> _storageIcons = new();
     private double _nextRefreshAt;
     private bool _isOpen;
     private bool _isMenuOpen;
@@ -239,7 +241,7 @@ internal sealed class HubSession
         _isOpen = true;
         InputGate.Opened(PanelHolder);
         _shownView = view;
-        _page.Open(view);
+        _page.Open(view.Full());
         ShowFreshPanelStatus(notReady);
         _log($"panel opened: {_inventory.Storages.Count} storages, {_inventory.Stacks.Count} stacks");
     }
@@ -303,10 +305,11 @@ internal sealed class HubSession
 
         ShowReadiness(notReady);
 
-        if (view == _shownView) return;
+        if (ReferenceEquals(view, _shownView)) return;
 
-        _shownView = view;
-        _page.Show(view);
+        var changes = _shownView == null ? view.Full() : view.Since(_shownView);
+
+        if (changes == null || _page.Show(changes)) _shownView = view;
     }
 
     /// <summary>A panel that cannot read the inventory is shut rather than left holding the game's input.</summary>
@@ -316,7 +319,7 @@ internal sealed class HubSession
         _page.Status(_status.Result(Texts.Failed.Pick(IsChinese)));
     }
 
-    private bool TryReadView(string reason, out string view, out string? notReady)
+    private bool TryReadView(string reason, out HubParts view, out string? notReady)
     {
         try
         {
@@ -327,7 +330,7 @@ internal sealed class HubSession
         catch (Exception ex)
         {
             _log($"reading the inventory for {reason} failed: {ex}");
-            view = "";
+            view = HubParts.Empty;
             notReady = null;
 
             return false;
@@ -347,11 +350,11 @@ internal sealed class HubSession
     }
 
     /// <summary>
-    /// The view JSON, and why the inventory could not be read when it could not (the view is then empty). The game is
+    /// The view, and why the inventory could not be read when it could not (the view is then empty). The game is
     /// read every time, but the view is built only when its print moved: an idle panel's view comes out the same
     /// second after second, and building it means sorting and writing out every item.
     /// </summary>
-    private string ReadView(out string? notReady)
+    private HubParts ReadView(out string? notReady)
     {
         _nextRefreshAt = Clock.Now + RefreshSeconds;
         notReady = RefreshInventory(out var reason) ? null : NotAvailable(reason);
@@ -361,12 +364,15 @@ internal sealed class HubSession
         AddNames(floor);
         AddNames(_keep.List);
 
-        var print = ViewPrint.Of(_inventory, floor, _game.DaysLeft, _keep.List, _isKeepOn, StackingUnits.IsAvailable, _icons != null);
+        var weight = _inventory.Bag is { } bag ? GameStorages.BagWeight(bag.OwnerId) : null;
+        var print = ViewPrint.Of(_inventory, floor, _game.DaysLeft, _keep.List, _isKeepOn, StackingUnits.IsAvailable, _icons != null, _game.CellsOf, weight);
 
         if (_built.TryGet(print, out var view)) return view;
 
         var rot = notReady == null ? RottingSoon.Rows(_inventory, floor, _game.DaysLeft) : Array.Empty<RotRow>();
-        view = _built.Keep(print, HubView.Build(_inventory, IconPath, rot, new KeepView(_isKeepOn, BagKeep.Rows(_inventory, _keep.List)), StackingUnits.IsAvailable));
+        var isChinese = _inventory.IsChinese;
+        var extras = new HubExtras(floor, _game.DaysLeft, _game.CellsOf, AreaOf, configId => GameStorages.CategoryOf(configId, isChinese), StorageIcon, weight);
+        view = _built.Keep(print, HubView.Read(_inventory, IconPath, rot, new KeepView(_isKeepOn, BagKeep.Rows(_inventory, _keep.List)), StackingUnits.IsAvailable, extras));
         LogIconsOnce();
 
         return view;
@@ -559,7 +565,7 @@ internal sealed class HubSession
         }
 
         _shownView = view;
-        _page.Open(view);
+        _page.Open(view.Full());
         ShowFreshPanelStatus(notReady);
     }
 
@@ -1135,6 +1141,24 @@ internal sealed class HubSession
     };
 
     private string Describe(ItemStack stack) => $"{_inventory.ItemName(stack.ConfigId)} x{stack.Count} (item {stack.ItemId}) from {_inventory.StorageName(stack.OwnerId)}";
+
+    /// <summary>How many slots one of the item takes.</summary>
+    private static int AreaOf(int configId)
+    {
+        var (width, height) = GameStorages.ItemSize(configId);
+
+        return width * height;
+    }
+
+    /// <summary>The game's picture of the furniture a storage is; null for the bag, the drawer and the floor.</summary>
+    private string? StorageIcon(long ownerId)
+    {
+        if (_icons == null || _game.StorageKindOf(ownerId) is not { } kind) return null;
+
+        if (_storageIcons.TryGetValue(kind, out var cached)) return cached;
+
+        return _storageIcons[kind] = _icons.Resolve(GameStorages.FurnitureIconName(kind));
+    }
 
     /// <summary>
     /// The item's web icon, or null (a letter) while the icon folder is still being read; the view's print counts the

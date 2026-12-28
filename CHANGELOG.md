@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.19.0
+
+- The Storage Hub panel has a new look that matches Cooking Hub and Crafting Hub. Items show as tiles with their pictures, and your bag, every storage and the floor are listed on the left. Pick one to see only what is in it.
+- The panel now shows how full each storage is, your bag's weight, and when the food in each place spoils.
+- Sort items by name, by amount or by what spoils first, or show one kind of item, such as Food.
+- Move an item straight from one storage to another. Click a place on the right to see where the item can go, best places first.
+- Items on the floor at home are in the list too, and you can pick them up from there.
+- The Home tab, the storage tabs and the Home storage window match the new look.
+- The bag column now works with Brewing Hub 0.4.0 or later too.
+- Needs Exiled's Toolkit 0.51.0 or newer.
+- Made for Survival Log 1.2.25264.
+
 ## 0.18.3
 
 - Fixed: with AetherStorage installed and a lot of storages at home, your bag could end up off the left of the screen when you opened a storage. It now stays on screen.

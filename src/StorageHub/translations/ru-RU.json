@@ -301,11 +301,6 @@
       "zh": "留",
       "text": "Оставить"
     },
-    "StorageHub.Texts.Page.keepN": {
-      "en": "Keep {0}",
-      "zh": "留 {0}",
-      "text": "Оставить {0}"
-    },
     "StorageHub.Texts.Page.keepOnTip": {
       "en": "On the keep list. Click to open the list and change the amount.",
       "zh": "已在「留在背包」清单里。点击打开清单修改数量。",
@@ -376,11 +371,6 @@
       "zh": "背包是空的。在上方输入名称可以查找任意物品。",
       "text": "Сумка пуста. Введите название выше, чтобы найти любой предмет."
     },
-    "StorageHub.Texts.Page.moreResults": {
-      "en": "{0} more. Type more of the name to narrow it down.",
-      "zh": "还有 {0} 个。多输入一些名称可以缩小范围。",
-      "text": "Ещё {0}. Введите больше букв названия, чтобы сузить поиск."
-    },
     "StorageHub.Texts.Page.hintBag": {
       "en": "These are in your bag now. Type a name above to search every item in the game.",
       "zh": "这些是背包里现有的物品。在上方输入名称可以搜索游戏里的所有物品。",
@@ -421,11 +411,6 @@
       "zh": "这里没有会腐败的东西。",
       "text": "Здесь ничего не портится."
     },
-    "StorageHub.Texts.Page.floorOnlyTip": {
-      "en": "This is only on the floor. \"Put floor away\" picks it up.",
-      "zh": "只在地面上。「收纳地面物品」会把它收起来。",
-      "text": "Это лежит только на полу. Кнопка «Убрать с пола» его подберёт."
-    },
     "StorageHub.Texts.Page.pickItem": {
       "en": "Pick an item on the left.",
       "zh": "在左边选一个物品。",
@@ -450,16 +435,6 @@
       "en": "All places",
       "zh": "所有地方",
       "text": "Все места"
-    },
-    "StorageHub.Texts.Page.placeTip": {
-      "en": "Show only the items in one place",
-      "zh": "只显示某个地方的物品",
-      "text": "Показать предметы только из одного места"
-    },
-    "StorageHub.Texts.Page.keepingBag": {
-      "en": "keeping {0} in your bag",
-      "zh": "背包里留 {0} 个",
-      "text": "оставлять в сумке: {0}"
     },
     "StorageHub.Texts.Page.whereIs": {
       "en": "Where it is",
@@ -510,11 +485,6 @@
       "en": "Storage",
       "zh": "储物家具",
       "text": "Хранилище"
-    },
-    "StorageHub.Texts.Page.kindDrawer": {
-      "en": "Drawer",
-      "zh": "抽屉",
-      "text": "Ящик"
     },
     "StorageHub.Texts.Page.kindBasket": {
       "en": "Basket",
@@ -710,11 +680,6 @@
       "en": "Take all of this item from {0} into your bag",
       "zh": "把{0}里的这种物品全部收进背包",
       "text": "Взять в сумку весь этот предмет из «{0}»"
-    },
-    "StorageHub.Texts.Page.amountTip": {
-      "en": "Drag to pick how many to take",
-      "zh": "拖动选择取出多少",
-      "text": "Потяните, чтобы выбрать, сколько взять"
     },
     "StorageHub.Texts.Page.noSplit": {
       "en": "Taking part of a stack needs the Stacking mod, so you can only take all of it from each place.",
@@ -957,6 +922,11 @@
       "zh": "在灶台、鼠笼、酿酒桶、染料桶、粉碎机、口粮压制机、无人机交易和工作台的背包标签旁，为每个放着这里能用的物品的家中储物家具加一个标签，和游戏原本的储物标签并列。在家里打开储物家具、邻居的篮子或小汽车后备箱时，每个家中储物家具也都会在背包上方有一个标签，空的也有。默认开启。",
       "text": "У плиты, крысиной клетки, бочки для варки, чана для окраски, шредера, пресса для пайков, верстака и при торговле с дроном добавляет вкладку сумки для каждого домашнего хранилища, где есть что-то подходящее для станции, рядом с игровыми вкладками хранилищ. Дома, когда вы открываете хранилище, корзину соседки или багажник машины, над сумкой тоже появляется вкладка каждого домашнего хранилища, даже пустого. По умолчанию: вкл."
     },
+    "StorageHub.config.Stations.BagColumn": {
+      "en": "Shows your bag and every home storage in one column on the Cooking Hub, Crafting Hub and Brewing Hub screens, where you can search, sort and move items. It does nothing without one of those mods. Default: on.",
+      "zh": "在 Cooking Hub、Crafting Hub 和 Brewing Hub 的界面上显示一栏，里面有背包和所有家中储物家具，可以搜索、整理和移动物品。没有安装其中任何一个模组时不起作用。默认开启。",
+      "text": "На экранах Cooking Hub, Crafting Hub и Brewing Hub показывает сумку и все домашние хранилища в одной колонке. Там можно искать, сортировать и перемещать предметы. Без одного из этих модов ничего не делает. По умолчанию: вкл."
+    },
     "StorageHub.Texts.MovedTo": {
       "en": "Moved {0}.",
       "zh": "已移动：{0}。",
@@ -1087,10 +1057,55 @@
       "zh": "取消选择",
       "text": "Снять выбор"
     },
-    "StorageHub.config.Stations.BagColumn": {
-      "en": "Lets the new Cooking Hub and Crafting Hub screens show your bag and every home storage in one column beside the stove and the workbench, where you can search, sort and move items. It does nothing until one of those screens is turned on. Default: on.",
-      "zh": "让 Cooking Hub 和 Crafting Hub 的新界面在灶台和工作台旁显示一栏，里面有背包和所有家中储物家具，可以搜索、整理和移动物品。只有打开其中一个新界面时才会生效。默认开启。",
-      "text": "Новые экраны Cooking Hub и Crafting Hub показывают сумку и все домашние хранилища в одной колонке рядом с плитой и верстаком. Там можно искать, сортировать и перемещать предметы. Ничего не делает, пока один из этих экранов не включён. По умолчанию: вкл."
+    "StorageHub.Texts.Page.weight": {
+      "en": "Bag weight",
+      "zh": "背包重量",
+      "text": "Вес сумки"
+    },
+    "StorageHub.Texts.Page.sortName": {
+      "en": "Name",
+      "zh": "名称",
+      "text": "Название"
+    },
+    "StorageHub.Texts.Page.sortCount": {
+      "en": "Amount",
+      "zh": "数量",
+      "text": "Количество"
+    },
+    "StorageHub.Texts.Page.sortSoon": {
+      "en": "Spoils first",
+      "zh": "最快变质",
+      "text": "Скоро испортится"
+    },
+    "StorageHub.Texts.Page.pickUp": {
+      "en": "Pick up",
+      "zh": "拿起",
+      "text": "Поднять"
+    },
+    "StorageHub.Texts.Page.pickUpTip": {
+      "en": "Pick all of this item up off the floor and put it in your bag",
+      "zh": "把地面上的这种物品全部捡进背包",
+      "text": "Поднять с пола все такие предметы и положить в сумку"
+    },
+    "StorageHub.Texts.Page.spoilsIn": {
+      "en": "Spoils in {0}",
+      "zh": "{0}后腐败",
+      "text": "Испортится через {0}"
+    },
+    "StorageHub.Texts.Page.amountOf": {
+      "en": "{0} of {1}",
+      "zh": "{0} / {1}",
+      "text": "{0} из {1}"
+    },
+    "StorageHub.Texts.Page.nowhereToMove": {
+      "en": "You have no other storage at home to move this to.",
+      "zh": "家里没有别的储物家具可以放它。",
+      "text": "Дома нет другого хранилища, куда это можно переложить."
+    },
+    "StorageHub.Texts.Page.amountTip": {
+      "en": "Drag to pick how many",
+      "zh": "拖动选择数量",
+      "text": "Потяните, чтобы выбрать количество"
     }
   }
 }

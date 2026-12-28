@@ -37,7 +37,7 @@ public readonly record struct ColumnKey(StationKind Kind, bool IsChinese, bool H
 public sealed record ColumnDelta(string Json, bool IsFull, string Head, IReadOnlyDictionary<long, string> Storages, IReadOnlyList<int> Items, ColumnKey Key, long Print);
 
 /// <summary>
-/// The bag column's data for the stove and the workbench: the bag, every home storage and the floor with their stacks,
+/// The bag column's data for the stove, the workbench and the brewing barrel: the bag, every home storage and the floor with their stacks,
 /// how full each is, the bag's weight and the hours left on food. Only what changed since the last answer the page took is
 /// sent: storages whose stacks moved, and the names and icons of kinds it has not had yet. A page that lost its copy
 /// says so, and gets everything again. While the fingerprint stays the same nothing is built at all.
@@ -50,8 +50,8 @@ public sealed class ColumnAnswers
     private ColumnKey? _key;
     private long? _print;
 
-    /// <summary>Only these two stations have a bag column.</summary>
-    public static bool HasColumn(StationKind kind) => kind is StationKind.Cooking or StationKind.Workbench;
+    /// <summary>Only these stations have a bag column.</summary>
+    public static bool HasColumn(StationKind kind) => kind is StationKind.Cooking or StationKind.Workbench or StationKind.Brew;
 
     /// <summary>The bag and the home furniture, but never a drone, whose bag holds goods it is about to trade away.</summary>
     public static bool IsListed(Storage storage) =>

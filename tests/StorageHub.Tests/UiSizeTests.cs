@@ -11,7 +11,7 @@ namespace StorageHub.Tests;
 /// </summary>
 public class UiSizeTests
 {
-    /// <summary>The mask fills the screen at any size, so only the plate on it can be fitted.</summary>
+    /// <summary>The mask fills the screen at any size, so it is the window on it that has to fit.</summary>
     [Fact]
     public void The_plate_is_handed_over_to_be_fitted()
     {
@@ -21,8 +21,8 @@ public class UiSizeTests
 
         Assert.Equal(1, page.Number("handed.length"));
         Assert.Equal("StorageHub", page.Text("handed[0].options.mod"));
-        Assert.Equal(1, page.Number("handedWith('sh-plate').length"));
-        Assert.True(page.Is("handedWith('sh-plate')[0].options === undefined || handedWith('sh-plate')[0].options.fit !== false"));
+        Assert.Equal("sh-root", page.Text("handed[0].el.id"));
+        Assert.True(page.Is("handed[0].options.fit === document.querySelector('.ex-win')"));
     }
 
     /// <summary>With the panel closed a result line is the plugin's Toolkit toast, so the page draws no box of its own.</summary>
@@ -49,12 +49,12 @@ public class UiSizeTests
 
         page.LoadToolkit();
 
-        Assert.Equal(1, page.Number("handedWith('sh-plate').length"));
-        Assert.Equal("StorageHub", page.Text("handedWith('sh-plate')[0].options.mod"));
+        Assert.Equal(1, page.Number("handedId('sh-root').length"));
+        Assert.Equal("StorageHub", page.Text("handedId('sh-root')[0].options.mod"));
     }
 
     /// <summary>
-    /// The tip sits on the page's body, outside the zoomed plate, so it takes the plate's zoom to show at the same size,
+    /// The tip sits on the page's body, outside the zoomed window, so it takes the window's zoom to show at the same size,
     /// and is still centered under its button: 650 across, 8 px below it at 1, both times 1.5 at 1.5.
     /// </summary>
     [Fact]
@@ -157,6 +157,8 @@ public class UiSizeTests
         {
             _engine.Execute(Resource("StorageHub.Tests.PageFake.js"));
             if (isToolkitFirst) LoadToolkit();
+            _engine.Execute(Resource("ExiledToolkit.text.js"));
+            _engine.Execute(Resource("ExiledToolkit.look.js"));
             _engine.Execute(Resource("StorageHub.page.js"));
             _engine.Execute("window.__storagehub.live(true, '')");
         }

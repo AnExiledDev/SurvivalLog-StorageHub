@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.1
+
+- Fixed: dragging food from the bag column onto the pot opened the food's popup and put nothing in the pot. This also happened when you double-clicked food there, and when you clicked food in the Home tab at a stove. Dragging and clicking now put it in.
+- Fixed: clicking food in the Home tab at the rat cage opened its popup too. It now goes in as rat food.
+- Made for Survival Log 1.3.25706.
+
 ## 0.19.0
 
 - The Storage Hub panel has a new look that matches Cooking Hub and Crafting Hub. Items show as tiles with their pictures, and your bag, every storage and the floor are listed on the left. Pick one to see only what is in it.

@@ -435,6 +435,20 @@ public class ColumnPageTests
         Assert.Equal(0, Number("newListeners(listenersBefore)"));
     }
 
+    /// <summary>The game's cooking page puts food in the pot on a right click; a left click opens the item's popup.</summary>
+    [Fact]
+    public void Dragging_food_onto_the_pot_puts_it_in()
+    {
+        _engine.Execute(
+            "showBox(cards(1)); gameWindow.State = { bagOwnerId: 100 }; handle.setOwner('100'); runFrames();" +
+            "root().fire('pointerdown', { target: tile(900), clientX: 10, clientY: 10 });" +
+            "pointAt = pot;" +
+            "fireOn(gameDoc, 'pointermove', { clientX: 40, clientY: 40 });" +
+            "fireOn(gameDoc, 'pointerup', { clientX: 40, clientY: 40 });");
+
+        Assert.Equal("[[\"ITEM_CLICK\",{\"itemId\":9001,\"rightClick\":true}]]", Text("JSON.stringify(coreSent)"));
+    }
+
     // ---- The floor ----
 
     private const string FloorId = "-9223372036854775808";

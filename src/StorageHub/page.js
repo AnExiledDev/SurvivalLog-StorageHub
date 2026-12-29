@@ -1916,29 +1916,28 @@
   // 'bag' pages keep an owner per tab and switch with SWITCH_BAG, 'cart' pages keep a tab list in State and switch by
   // index, the drone trade keeps its tabs in Vue, so only the drawn tabs tell their owners, and the workbench
   // ('tooltable') keeps its last bag message in a script variable, tab 0 the bag, 1 the drawer and 2 on its cabinets.
-  // quick is the right click that moves an item straight into the station. box names the child of the bag panel that
-  // draws its dark box (beside the basket or a storage the bag panel itself has none); the list fills that box, which
-  // stays drawn while the grid in it is hidden.
+  // box names the child of the bag panel that draws its dark box (beside the basket or a storage the bag panel itself
+  // has none); the list fills that box, which stays drawn while the grid in it is hidden.
   var BAG_TABS = { tabs: '#bagTabs', pin: '#bagTabPinned', tab: 'bag-tab', tag: 'div', model: 'bag' };
-  var CART_TABS = { tab: 'left-tab', tag: 'button', panel: '.cart', model: 'cart', quick: true };
+  var CART_TABS = { tab: 'left-tab', tag: 'button', panel: '.cart', model: 'cart' };
   var STATION_PAGES = [
-    withTabs({ kind: 'cooking', page: /Cooking\.html/, host: '.cooking-system', scope: 'scopeCooking', panel: '.panel', quick: false }, BAG_TABS),
-    withTabs({ kind: 'ratcage', page: /RatCage\.html/, host: '.generator-system', scope: 'scopeRatCage', panel: '.panel', quick: false }, BAG_TABS),
-    withTabs({ kind: 'brew', page: /BrewPanel\.html/, host: '.brew-system', scope: 'scopeBrew', panel: '.col', quick: true }, BAG_TABS),
-    withTabs({ kind: 'dye', page: /DyePanel\.html/, host: '.dye-system', scope: 'scopeDye', panel: '.col', quick: true }, BAG_TABS),
+    withTabs({ kind: 'cooking', page: /Cooking\.html/, host: '.cooking-system', scope: 'scopeCooking', panel: '.panel' }, BAG_TABS),
+    withTabs({ kind: 'ratcage', page: /RatCage\.html/, host: '.generator-system', scope: 'scopeRatCage', panel: '.panel' }, BAG_TABS),
+    withTabs({ kind: 'brew', page: /BrewPanel\.html/, host: '.brew-system', scope: 'scopeBrew', panel: '.col' }, BAG_TABS),
+    withTabs({ kind: 'dye', page: /DyePanel\.html/, host: '.dye-system', scope: 'scopeDye', panel: '.col' }, BAG_TABS),
     withTabs({ kind: 'shredder', page: /Shredder\.html/, host: '.cart', scope: 'scopeShredder', tabs: '.cart > .left-tabs', pin: '#tabPinned' }, CART_TABS),
     // The ration press draws every tab in its scrolling row, so its bag's tab is moved to a box at the front (pinFirst).
     withTabs({ kind: 'compressor', page: /Compressor\.html/, host: '.cart', scope: 'scopeCompressor', tabs: '.cart > .left-tabs', pin: '.slmh-pinbox', pinFirst: true }, CART_TABS),
-    { kind: 'trade', page: /TradeUI\.html/, host: '#app .cols', scope: 'scopeTrade', tabs: '.cols > .col > .bag-tabs', pin: '.bag-tab-pinned', tab: 'bag-tab', tag: 'button', panel: '.col', model: 'trade', quick: true },
-    { kind: 'workbench', page: /ToolTable\.html/, host: '.backpack-panel', scope: 'scopeWorkbench', tabs: '.backpack-panel > .left-tabs', pin: '.left-tab-pinned', tab: 'left-tab', tag: 'button', panel: '.backpack-panel', model: 'tooltable', quick: true },
+    { kind: 'trade', page: /TradeUI\.html/, host: '#app .cols', scope: 'scopeTrade', tabs: '.cols > .col > .bag-tabs', pin: '.bag-tab-pinned', tab: 'bag-tab', tag: 'button', panel: '.col', model: 'trade' },
+    { kind: 'workbench', page: /ToolTable\.html/, host: '.backpack-panel', scope: 'scopeWorkbench', tabs: '.backpack-panel > .left-tabs', pin: '.left-tab-pinned', tab: 'left-tab', tag: 'button', panel: '.backpack-panel', model: 'tooltable' },
     // The basket screen is the bag screen with the basket beside the bag, so it is matched before the inventory. Its bag
     // side's tabs ('atab') are Vue's, switched by index; the plugin names the storage behind each. The bar sits at the
     // top of the bag's box: the bag's tab and any carton or trunk stay put at the left, and Home goes right after the
     // bag's tab, while the storage tabs scroll in the page's row with its arrows (wholeTabs).
-    { kind: 'basket', page: /BackpackUI\.html/, host: '.bag-panel.is-basket-panel', scope: 'scopeBasket', tabs: '.bag-slot.is-anchored .a-tabs', pin: '.a-tab-pinned', tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', quick: true, homeAfterFirst: true, wholeTabs: true },
+    { kind: 'basket', page: /BackpackUI\.html/, host: '.bag-panel.is-basket-panel', scope: 'scopeBasket', tabs: '.bag-slot.is-anchored .a-tabs', pin: '.a-tab-pinned', tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', homeAfterFirst: true, wholeTabs: true },
     // Any other storage open beside the bag works the same way at home. Out exploring the plugin answers that it is
     // away, and the screen keeps the inventory's window instead of a Home tab.
-    { kind: 'storage', page: /BackpackUI\.html/, host: '.bag-panel.is-storage', scope: 'scopeStorage', tabs: '.bag-slot.is-anchored .a-tabs', pin: '.a-tab-pinned', tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', quick: true, homeAfterFirst: true, wholeTabs: true },
+    { kind: 'storage', page: /BackpackUI\.html/, host: '.bag-panel.is-storage', scope: 'scopeStorage', tabs: '.bag-slot.is-anchored .a-tabs', pin: '.a-tab-pinned', tab: 'bag-tab', tag: 'div', panel: '.bag-slot.is-anchored > .bag-panel', box: 'panel', model: 'atab', homeAfterFirst: true, wholeTabs: true },
     { kind: 'inventory', page: /BackpackUI\.html/, host: '.bag-panel .panel' }
   ];
   // The bag screen's arrows scroll its storage tabs a set distance and its wheel does nothing. There a wheel notch moves
@@ -3381,7 +3380,8 @@
     })();
   }
 
-  // The same events the station's own item click sends, a live mouse going into a free mouse slot included.
+  // The event a right click on the item sends. Every station moves the item in on a right click; a left click opens the
+  // item's popup instead. A live mouse goes into a free mouse slot.
   function clickInStation(itemId) {
     var core = pageCore();
     var pageState = home.frame.contentWindow.State;
@@ -3398,11 +3398,10 @@
       }
     }
 
-    // The drone trade gives an item with a right click on the bag, and the basket takes one with the bag screen's quick
-    // transfer from the bag side; the other stations take it as the page's own click.
+    // The drone trade has its own event, and the basket takes an item with the bag screen's quick transfer.
     if (home.station.model === 'trade') core.UnitySendEvent('CLICK_ITEM', { itemKey: String(itemId), fromGrid: 'bag', rightClick: true });
     else if (home.station.model === 'atab') core.UnitySendEvent('QUICK_TRANSFER_ITEM', { itemId: Number(itemId) });
-    else core.UnitySendEvent('ITEM_CLICK', { itemId: Number(itemId), rightClick: !!home.station.quick });
+    else core.UnitySendEvent('ITEM_CLICK', { itemId: Number(itemId), rightClick: true });
 
     askStationSoon();
   }

@@ -41,6 +41,25 @@ public class StationPollTests
         Assert.True(Is("gameDoc.querySelector('#bagTabs .slmh-tab')"));
     }
 
+    /// <summary>These stations take an item on the game's right click; a left click opens the item's popup.</summary>
+    [Theory]
+    [InlineData("cooking", "Cooking", "cooking-system")]
+    [InlineData("ratcage", "RatCage", "generator-system")]
+    public void Clicking_a_usable_item_in_the_home_list_puts_it_in_the_station(string kind, string page, string host)
+    {
+        _engine.Execute(
+            $"document.frames[document.frames.length - 1].src = 'file:///D:/Game/WebUI/{page}/{page}.html'; host.className = '{host}';" +
+            "gameWindow.getComputedStyle = function (e) { return e.style; }; var sent = []; gameWindow.core = { UnitySendEvent: function (name, data) { sent.push([name, data]); } };" +
+            "gameWindow.State = { bagOwnerId: 200, bagTabs: [{ ownerId: 100 }, { ownerId: 200 }] };" +
+            "window.__storagehub.live(true, ''); poll();" +
+            $"window.__storagehub.station({{ kind: '{kind}', storages: [{{ id: '200', name: 'Fridge', items: [{{ item: '9002', cfg: 900, name: 'Apple', count: 1, ok: true }}] }}] }});" +
+            "gameDoc.querySelector('#bagTabs .slmh-tab').fire('click', {});" +
+            "var row = gameDoc.querySelector('.slmh-row'); sent = [];" +
+            "for (var n = row; n; n = n.parentNode) if (n.fire) n.fire('click', { target: row });");
+
+        Assert.Equal("[\"ITEM_CLICK\",{\"itemId\":9002,\"rightClick\":true}]", _engine.Evaluate("JSON.stringify(sent.filter(function (m) { return m[0] === 'ITEM_CLICK'; })[0] || sent)").AsString());
+    }
+
     private bool Is(string expression) => _engine.Evaluate($"!!({expression})").AsBoolean();
 
     private static string Resource(string name)

@@ -3381,10 +3381,12 @@
   }
 
   // The event a right click on the item sends. Every station moves the item in on a right click; a left click opens the
-  // item's popup instead. A live mouse goes into a free mouse slot.
+  // item's popup instead. A mouse goes into a free mouse slot. With none free, a right click would put it in the cage's
+  // food, so it is sent as a left click, and the game says the slots are full.
   function clickInStation(itemId) {
     var core = pageCore();
     var pageState = home.frame.contentWindow.State;
+    var isRightClick = true;
 
     if (!core) return;
 
@@ -3396,12 +3398,14 @@
 
         return;
       }
+
+      isRightClick = !(held && held.isMouse);
     }
 
     // The drone trade has its own event, and the basket takes an item with the bag screen's quick transfer.
     if (home.station.model === 'trade') core.UnitySendEvent('CLICK_ITEM', { itemKey: String(itemId), fromGrid: 'bag', rightClick: true });
     else if (home.station.model === 'atab') core.UnitySendEvent('QUICK_TRANSFER_ITEM', { itemId: Number(itemId) });
-    else core.UnitySendEvent('ITEM_CLICK', { itemId: Number(itemId), rightClick: true });
+    else core.UnitySendEvent('ITEM_CLICK', { itemId: Number(itemId), rightClick: isRightClick });
 
     askStationSoon();
   }

@@ -60,6 +60,29 @@ public class StationPollTests
         Assert.Equal("[\"ITEM_CLICK\",{\"itemId\":9002,\"rightClick\":true}]", _engine.Evaluate("JSON.stringify(sent.filter(function (m) { return m[0] === 'ITEM_CLICK'; })[0] || sent)").AsString());
     }
 
+    /// <summary>
+    /// A right click on a mouse puts it in the cage's food once every mouse slot is taken. A left click only says the
+    /// slots are full, so that is what the list sends.
+    /// </summary>
+    [Theory]
+    [InlineData(1, true, "[\"MOUSE_ADD\",{\"itemId\":9002}]")]
+    [InlineData(2, true, "[\"ITEM_CLICK\",{\"itemId\":9002,\"rightClick\":false}]")]
+    [InlineData(2, false, "[\"ITEM_CLICK\",{\"itemId\":9002,\"rightClick\":true}]")]
+    public void A_mouse_picked_at_the_rat_cage_never_goes_in_as_food(int miceInCage, bool isMouse, string sent)
+    {
+        _engine.Execute(
+            "document.frames[document.frames.length - 1].src = 'file:///D:/Game/WebUI/RatCage/RatCage.html'; host.className = 'generator-system';" +
+            "gameWindow.getComputedStyle = function (e) { return e.style; }; var sent = []; gameWindow.core = { UnitySendEvent: function (name, data) { sent.push([name, data]); } };" +
+            $"gameWindow.State = {{ bagOwnerId: 200, bagTabs: [{{ ownerId: 100 }}, {{ ownerId: 200 }}], mouseSlotCount: 2, mice: new Array({miceInCage}), bagItems: [{{ id: 9002, isMouse: {(isMouse ? "true" : "false")} }}] }};" +
+            "window.__storagehub.live(true, ''); poll();" +
+            "window.__storagehub.station({ kind: 'ratcage', storages: [{ id: '200', name: 'Fridge', items: [{ item: '9002', cfg: 900, name: 'Rat', count: 1, ok: true }] }] });" +
+            "gameDoc.querySelector('#bagTabs .slmh-tab').fire('click', {});" +
+            "var row = gameDoc.querySelector('.slmh-row'); sent = [];" +
+            "for (var n = row; n; n = n.parentNode) if (n.fire) n.fire('click', { target: row });");
+
+        Assert.Equal(sent, _engine.Evaluate("JSON.stringify(sent.filter(function (m) { return m[0] === 'ITEM_CLICK' || m[0] === 'MOUSE_ADD'; })[0] || sent)").AsString());
+    }
+
     private bool Is(string expression) => _engine.Evaluate($"!!({expression})").AsBoolean();
 
     private static string Resource(string name)

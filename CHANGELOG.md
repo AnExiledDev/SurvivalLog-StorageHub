@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.2
+
+- Fixed: picking a rat in the Home tab at a rat cage with no free mouse slots put it in the cage's food. The rat now stays where it is, and the game tells you the slots are full.
+- Made for Survival Log 1.3.25706.
+
 ## 0.19.1
 
 - Fixed: dragging food from the bag column onto the pot opened the food's popup and put nothing in the pot. This also happened when you double-clicked food there, and when you clicked food in the Home tab at a stove. Dragging and clicking now put it in.

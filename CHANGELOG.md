@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.3
+
+- Now in Spanish too. This is a machine translation. For Spanish you need Exiled's Toolkit 0.53.1 or later.
+
 ## 0.19.2
 
 - Fixed: picking a rat in the Home tab at a rat cage with no free mouse slots put it in the cage's food. The rat now stays where it is, and the game tells you the slots are full.
